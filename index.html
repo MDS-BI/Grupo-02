@@ -15,38 +15,59 @@
     <div id="route-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
     <div class="workspace">
-      <header class="topbar">
-        <div class="brand">
-          <span id="brand-name" class="brand-name">Cafetería Gestión de personal y evaluaciones</span>
-        </div>
+      <div class="topbar-wrap">
+        <header class="topbar">
+          <div class="brand">
+            <span id="brand-name" class="brand-name">Cafetería Gestión de personal y evaluaciones</span>
+          </div>
 
-        <div id="role-controls" class="role-controls" hidden>
-          <label for="role-select">Rol activo</label>
-          <select id="role-select" aria-label="Rol activo" data-help="role-select">
-            <option value="administrador">Administrador / Gerente de Cafetería</option>
-            <option value="supervisor">Jefe de Turno / Supervisor</option>
-            <option value="barista">Barista / Trabajador (Solo lectura)</option>
-            <option value="cliente">Cliente / Evaluación de atención</option>
-          </select>
-          <label id="role-area-label" for="role-area" hidden>Área</label>
-          <select id="role-area" aria-label="Área del supervisor" data-help="role-area" hidden>
-            <option value="">-- Selecciona un área --</option>
-            <option value="Barra">Barra</option>
-            <option value="Cocina">Cocina</option>
-            <option value="Salón">Salón</option>
-          </select>
-          <label id="role-turn-label" for="role-turn" hidden>Turno</label>
-          <select id="role-turn" aria-label="Turno del supervisor" data-help="role-turn" hidden>
-            <option value="">-- Selecciona un turno --</option>
-            <option value="Mañana">Mañana</option>
-            <option value="Tarde">Tarde</option>
-          </select>
-          <label id="role-worker-label" for="role-worker" hidden>Trabajador propio</label>
-          <select id="role-worker" aria-label="Trabajador propio del barista" data-help="role-worker" hidden></select>
-          <span id="role-scope" class="role-scope" aria-live="polite"></span>
-          <span id="role-help" class="role-help" tabindex="-1" aria-live="polite" aria-atomic="true"></span>
+          <div id="role-controls" class="role-controls" hidden>
+            <div class="role-fields">
+              <div id="role-select-field" class="role-field">
+                <label for="role-select">Rol activo</label>
+                <select id="role-select" aria-label="Rol activo" data-help="role-select">
+                  <option value="administrador">Administrador / Gerente de Cafetería</option>
+                  <option value="supervisor">Jefe de Turno / Supervisor</option>
+                  <option value="barista">Barista / Trabajador (Solo lectura)</option>
+                  <option value="cliente">Cliente / Evaluación de atención</option>
+                </select>
+              </div>
+              <div id="role-area-field" class="role-field" hidden>
+                <label id="role-area-label" for="role-area">Área</label>
+                <select id="role-area" aria-label="Área del supervisor" data-help="role-area" hidden>
+                  <option value="">-- Selecciona un área --</option>
+                  <option value="Barra">Barra</option>
+                  <option value="Cocina">Cocina</option>
+                  <option value="Salón">Salón</option>
+                </select>
+              </div>
+              <div id="role-turn-field" class="role-field" hidden>
+                <label id="role-turn-label" for="role-turn">Turno</label>
+                <select id="role-turn" aria-label="Turno del supervisor" data-help="role-turn" hidden>
+                  <option value="">-- Selecciona un turno --</option>
+                  <option value="Mañana">Mañana</option>
+                  <option value="Tarde">Tarde</option>
+                </select>
+              </div>
+              <div id="role-worker-field" class="role-field" hidden>
+                <label id="role-worker-label" for="role-worker">Trabajador propio</label>
+                <select id="role-worker" aria-label="Trabajador propio del barista" data-help="role-worker" hidden></select>
+              </div>
+            </div>
+            <div class="role-summary">
+              <span id="role-scope" class="role-scope" aria-live="polite"></span>
+              <span id="role-help" class="role-help" tabindex="-1" aria-live="polite" aria-atomic="true"></span>
+              <button type="button" id="role-guide-toggle" class="role-guide-toggle" aria-expanded="false" aria-controls="role-guide-panel">? Ver guía de roles</button>
+            </div>
+          </div>
+        </header>
+        <div id="role-guide-panel" class="role-guide-panel" role="note" aria-label="Guía de roles" hidden>
+          <div class="role-guide-heading">Guía de roles</div>
+          <ul id="role-guide-list"></ul>
+          <div class="role-guide-heading">Ayuda de los selectores</div>
+          <ul id="role-selector-guide-list"></ul>
         </div>
-      </header>
+      </div>
 
       <aside class="sidebar">
         <button type="button" id="logo-mark" class="logo-mark" aria-label="Contraer menú" aria-expanded="true" aria-controls="side-nav"></button>

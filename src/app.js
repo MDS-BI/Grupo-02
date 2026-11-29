@@ -59,7 +59,7 @@ import { clearAssignmentForm, startAssignmentEdit, collectAssignmentPayload, sho
 import { renderAssignmentList } from './components/assignment-list.js';
 import { renderHistoryTable } from './components/history-view.js';
 import { renderEvolutionTable } from './components/evolution-view.js';
-import { applyHelpText, renderRoleHelp } from './components/help-text.js';
+import { applyHelpText, renderRoleHelp, HELP_TEXT, ROLE_HELP } from './components/help-text.js';
 import { availabilityLabel } from './components/availability-badge.js';
 
 function qs(id){ return document.getElementById(id); }
@@ -1344,17 +1344,80 @@ function handleLicenseSubmit(ev){
   if(error){ error.textContent = 'Licencia médica guardada correctamente.'; error.hidden = false; }
 }
 
+function setRoleGuide(open){
+  const panel = qs('role-guide-panel');
+  const toggle = qs('role-guide-toggle');
+  if(panel) panel.hidden = !open;
+  if(toggle) toggle.setAttribute('aria-expanded', String(Boolean(open)));
+}
+
+function renderRoleGuide(){
+  const roleList = qs('role-guide-list');
+  if(roleList){
+    roleList.replaceChildren();
+    for(const [role, text] of Object.entries(ROLE_HELP)){
+      const li = document.createElement('li');
+      li.dataset.role = role;
+      if(role === roleState.rolActivo) li.className = 'active';
+      const label = document.createElement('strong');
+      label.textContent = roleLabel(role);
+      const detail = document.createElement('span');
+      detail.textContent = text;
+      li.append(label, detail);
+      roleList.appendChild(li);
+    }
+  }
+  const selectorList = qs('role-selector-guide-list');
+  if(selectorList){
+    selectorList.replaceChildren();
+    const selectorLabels = {
+      'role-select': 'Rol activo',
+      'role-area': 'Área',
+      'role-turn': 'Turno',
+      'role-worker': 'Trabajador propio'
+    };
+    for(const [key, label] of Object.entries(selectorLabels)){
+      const li = document.createElement('li');
+      const title = document.createElement('strong');
+      title.textContent = label;
+      const detail = document.createElement('span');
+      detail.textContent = HELP_TEXT[key];
+      li.append(title, detail);
+      selectorList.appendChild(li);
+    }
+  }
+}
+
+function setupRoleGuide(){
+  const toggle = qs('role-guide-toggle');
+  if(!toggle) return;
+  toggle.addEventListener('click', () => {
+    const panel = qs('role-guide-panel');
+    setRoleGuide(panel ? panel.hidden : false);
+  });
+  document.addEventListener('keydown', (ev) => {
+    if(ev.key === 'Escape') setRoleGuide(false);
+  });
+  document.addEventListener('click', (ev) => {
+    const panel = qs('role-guide-panel');
+    if(!panel || panel.hidden) return;
+    if(panel.contains(ev.target) || toggle.contains(ev.target)) return;
+    setRoleGuide(false);
+  });
+}
+
 function applyRoleControls(){
   const controls = qs('role-controls');
   if(!controls) return;
   controls.hidden = !isRRHHMode();
+  setRoleGuide(false);
   if(!isRRHHMode()) return;
 
   const rs=qs('role-select'); if(rs) rs.value = roleState.rolActivo;
   const supervisor = roleState.rolActivo === ROLES.SUPERVISOR;
   const barista = roleState.rolActivo === ROLES.BARISTA;
-  for(const id of ['role-area', 'role-area-label', 'role-turn', 'role-turn-label']){ const el=qs(id); if(el) el.hidden=!supervisor; }
-  for(const id of ['role-worker', 'role-worker-label']){ const el=qs(id); if(el) el.hidden=!barista; }
+  for(const id of ['role-area', 'role-area-label', 'role-area-field', 'role-turn', 'role-turn-label', 'role-turn-field']){ const el=qs(id); if(el) el.hidden=!supervisor; }
+  for(const id of ['role-worker', 'role-worker-label', 'role-worker-field']){ const el=qs(id); if(el) el.hidden=!barista; }
   if(supervisor){
     qs('role-area').value = roleState.supervisorArea;
     qs('role-turn').value = roleState.supervisorTurno;
@@ -1367,6 +1430,7 @@ function applyRoleControls(){
   const workerName = selectedWorker ? entityDisplayName(selectedWorker) : '';
   const scope=qs('role-scope'); if(scope) scope.textContent = `Rol activo: ${roleLabel(roleState.rolActivo)} · ${scopeDescription(roleState, workerName)}`;
   renderRoleHelp(document, roleState.rolActivo);
+  renderRoleGuide();
   applyHelpText(document);
 }
 
@@ -1647,6 +1711,7 @@ function wireEvents(){
     btn.addEventListener('click', () => showModule('entities', { entityTab: btn.dataset.entityTab }));
   });
   qs('role-select')?.addEventListener('change', handleRoleChange);
+  setupRoleGuide();
   qs('role-area')?.addEventListener('change', handleRoleContextChange);
   qs('role-turn')?.addEventListener('change', handleRoleContextChange);
   qs('role-worker')?.addEventListener('change', handleRoleContextChange);
