@@ -31,7 +31,8 @@ export function applyShellLabels(){
     'nav-dashboard-label': 'Panel',
     'nav-entities-label': labelFor('entities'),
     'nav-documents-label': labelFor('documents'),
-    'nav-search-label': 'Búsqueda'
+    'nav-search-label': 'Búsqueda',
+    'nav-client-label': 'Atención al cliente'
   };
   Object.entries(labels).forEach(([id, text]) => {
     const el = document.getElementById(id);
@@ -47,7 +48,7 @@ export function applyRoleShellPermissions(state){
 }
 
 export function setActiveModule(name){
-  document.querySelectorAll('.nav-module').forEach(btn => {
+  document.querySelectorAll('.side-nav [data-module]').forEach(btn => {
     const active = btn.dataset.module === name;
     btn.classList.toggle('active', active);
     if(active) btn.setAttribute('aria-current', 'page');

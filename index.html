@@ -26,6 +26,7 @@
             <option value="administrador">Administrador / Gerente de Cafetería</option>
             <option value="supervisor">Jefe de Turno / Supervisor</option>
             <option value="barista">Barista / Trabajador (Solo lectura)</option>
+            <option value="cliente">Cliente / Evaluación de atención</option>
           </select>
           <label id="role-area-label" for="role-area" hidden>Área</label>
           <select id="role-area" aria-label="Área del supervisor" data-help="role-area" hidden>
@@ -43,6 +44,7 @@
           <label id="role-worker-label" for="role-worker" hidden>Trabajador propio</label>
           <select id="role-worker" aria-label="Trabajador propio del barista" data-help="role-worker" hidden></select>
           <span id="role-scope" class="role-scope" aria-live="polite"></span>
+          <span id="role-help" class="role-help" tabindex="-1" aria-live="polite" aria-atomic="true"></span>
         </div>
       </header>
 
@@ -91,6 +93,10 @@
             <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"></circle><path d="m12.8 12.8 4.2 4.2"></path></svg>
             <span class="nav-label" id="nav-search-label">Búsqueda</span>
           </button>
+          <button type="button" class="nav-client-link rrhh-nav" data-module="client" id="nav-client" hidden>
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="7" r="3"></circle><path d="M4 17c0-3.3 2.7-6 6-6s6 2.7 6 6"></path></svg>
+            <span class="nav-label" id="nav-client-label">Atención al cliente</span>
+          </button>
         </nav>
       </aside>
 
@@ -105,6 +111,8 @@
 
           <div id="partial-data-notice" class="notice" data-help="state-partial" hidden></div>
           <div id="incomplete-context-notice" class="notice" data-help="state-incomplete-context" hidden>Selecciona área de trabajo y turno para ver y registrar mediciones dentro de tu alcance.</div>
+
+          <div id="dashboard-availability" class="availability-summary" aria-live="polite"></div>
 
           <div class="stat-grid">
             <div class="stat-card stat-card-link" data-module-target="entities" role="button" tabindex="0">
@@ -144,6 +152,11 @@
             <button type="button" class="action-card" id="action-open-history">
               <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span>
               <span class="action-body"><strong id="action-open-history-title">Historial</strong><span class="muted" id="action-open-history-sub">Consultar evaluaciones registradas</span></span>
+              <span class="action-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+            </button>
+            <button type="button" class="action-card" id="action-open-client">
+              <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><path d="M16 11l2 2 4-4"/></svg></span>
+              <span class="action-body"><strong id="action-open-client-title">Atención al cliente</strong><span class="muted" id="action-open-client-sub">Consultar y evaluar la atención por área</span></span>
               <span class="action-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
             </button>
             <button type="button" class="action-card" id="action-load-demo" data-help="action-load-demo" hidden>
@@ -280,6 +293,53 @@
             </section>
             <div id="entity-edit-form-slot"></div>
           </div>
+
+          <section class="card" id="license-card" aria-labelledby="license-heading" data-help="license-form">
+            <h2 id="license-heading">Licencias médicas (US7)</h2>
+            <p class="muted">Solo se registran ausencias laborales autorizadas. No se solicita ni se muestra información clínica.</p>
+            <form id="license-form" aria-describedby="license-error">
+              <div class="field-row">
+                <div>
+                  <label for="license-entity">Personal *</label>
+                  <select id="license-entity" name="license-entity" required></select>
+                </div>
+                <div>
+                  <label for="license-type">Tipo de reposo *</label>
+                  <select id="license-type" name="license-type" required>
+                    <option value="total">total</option>
+                    <option value="parcial">parcial</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-row">
+                <div>
+                  <label for="license-start">Fecha de inicio *</label>
+                  <input id="license-start" name="license-start" type="date" required />
+                </div>
+                <div>
+                  <label for="license-end">Fecha de término</label>
+                  <input id="license-end" name="license-end" type="date" />
+                </div>
+              </div>
+              <div>
+                <label for="license-status">Estado *</label>
+                <select id="license-status" name="license-status" required>
+                  <option value="pendiente">pendiente</option>
+                  <option value="autorizada">autorizada</option>
+                  <option value="rechazada">rechazada</option>
+                  <option value="finalizada">finalizada</option>
+                </select>
+              </div>
+              <div class="error" id="license-error" tabindex="-1" aria-live="polite"></div>
+              <div class="form-actions">
+                <button type="submit" id="license-submit" class="primary">Guardar licencia médica</button>
+                <button type="button" id="license-cancel-edit" class="secondary" hidden>Cancelar edición</button>
+              </div>
+            </form>
+            <h3 id="license-list-heading">Historial de licencias médicas</h3>
+            <div id="license-empty" class="empty" hidden>No hay licencias médicas registradas.</div>
+            <ul id="license-list"></ul>
+          </section>
         </section>
 
         <section id="view-documents" aria-labelledby="documents-view-heading" data-help="view-documents" hidden>
@@ -294,6 +354,7 @@
                 <label for="document-entity" id="document-entity-label">Personal *</label>
                 <select id="document-entity" name="document-entity"></select>
                 <div class="error" id="error-document-entity" aria-live="polite"></div>
+                <div id="document-license-notice" class="warning" aria-live="polite" hidden></div>
               </div>
               <div id="productivity-fields" hidden>
                 <section class="form-section" aria-labelledby="evaluation-data-heading">
@@ -686,6 +747,52 @@
             <h2 id="results-heading">Resultados</h2>
             <div id="search-empty" class="empty" hidden>Sin coincidencias para tu búsqueda.</div>
             <ul id="search-results-list" aria-live="polite"></ul>
+          </section>
+        </section>
+
+        <section id="view-client" aria-labelledby="client-view-heading" data-help="view-client" hidden>
+          <h1 id="client-view-heading">Atención al cliente</h1>
+          <p class="muted">Consulta la experiencia por área y registra una opinión anónima con datos ficticios.</p>
+
+          <section class="card" aria-labelledby="client-form-heading">
+            <h2 id="client-form-heading">Evalúa la atención recibida</h2>
+            <form id="client-form" aria-describedby="client-error">
+              <div class="field-row">
+                <div>
+                  <label for="client-department">Área de trabajo *</label>
+                  <select id="client-department" name="client-department" required>
+                    <option value="Barra">Barra</option>
+                    <option value="Cocina">Cocina</option>
+                    <option value="Salón">Salón</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="client-score">Puntuación (1-5) *</label>
+                  <input id="client-score" name="client-score" type="number" min="1" max="5" step="1" value="1" required />
+                </div>
+              </div>
+              <div>
+                <label for="client-comment">Comentario (opcional, máximo 240 caracteres)</label>
+                <textarea id="client-comment" name="client-comment" rows="3" maxlength="240"></textarea>
+              </div>
+              <div>
+                <label for="client-date">Fecha de la visita *</label>
+                <input id="client-date" name="client-date" type="date" required />
+              </div>
+              <div class="error" id="client-error" tabindex="-1" aria-live="polite"></div>
+              <button type="submit" id="client-submit" class="primary">Registrar evaluación anónima</button>
+            </form>
+          </section>
+
+          <section class="card" aria-labelledby="client-summary-heading">
+            <h2 id="client-summary-heading">Resumen de atención</h2>
+            <div id="client-summary"></div>
+          </section>
+
+          <section class="card" aria-labelledby="client-list-heading">
+            <h2 id="client-list-heading">Opiniones recientes</h2>
+            <div id="client-empty" class="empty" hidden>Todavía no hay opiniones registradas.</div>
+            <ul id="client-list"></ul>
           </section>
         </section>
       </main>

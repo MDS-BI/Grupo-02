@@ -3,13 +3,15 @@ export const ROLE_STORAGE_KEY = 'erp_base_module:rol_activo';
 export const ROLES = Object.freeze({
   ADMINISTRADOR: 'administrador',
   SUPERVISOR: 'supervisor',
-  BARISTA: 'barista'
+  BARISTA: 'barista',
+  CLIENTE: 'cliente'
 });
 
 export const ROLE_OPTIONS = Object.freeze([
   Object.freeze({ value: ROLES.ADMINISTRADOR, label: 'Administrador / Gerente de Cafetería' }),
   Object.freeze({ value: ROLES.SUPERVISOR, label: 'Jefe de Turno / Supervisor' }),
-  Object.freeze({ value: ROLES.BARISTA, label: 'Barista / Trabajador (Solo lectura)' })
+  Object.freeze({ value: ROLES.BARISTA, label: 'Barista / Trabajador (Solo lectura)' }),
+  Object.freeze({ value: ROLES.CLIENTE, label: 'Cliente / Evaluación de atención' })
 ]);
 
 export const AREAS = Object.freeze(['Barra', 'Cocina', 'Salón']);
@@ -59,18 +61,28 @@ export function roleLabel(role){
   return ROLE_OPTIONS.find(option => option.value === role)?.label || ROLE_OPTIONS[0].label;
 }
 
+const ACTIONS_BY_ROLE = Object.freeze({
+  [ROLES.ADMINISTRADOR]: Object.freeze([
+    'entity:write', 'department:write', 'assignment:write', 'document:delete',
+    'global-goal:write', 'measurement:write', 'availability:read',
+    'license:write', 'license:read', 'client:read'
+  ]),
+  [ROLES.SUPERVISOR]: Object.freeze(['measurement:write', 'availability:read']),
+  [ROLES.BARISTA]: Object.freeze(['availability:read']),
+  [ROLES.CLIENTE]: Object.freeze(['client:rate', 'client:read'])
+});
+
 export function allowedModules(state){
   const role = normalizeRoleState(state).rolActivo;
   if(role === ROLES.SUPERVISOR) return ['dashboard', 'documents', 'history', 'evolution'];
   if(role === ROLES.BARISTA) return ['dashboard', 'history', 'evolution'];
-  return ['dashboard', 'entities', 'departments', 'assignments', 'documents', 'history', 'evolution', 'search'];
+  if(role === ROLES.CLIENTE) return ['client'];
+  return ['dashboard', 'entities', 'departments', 'assignments', 'documents', 'history', 'evolution', 'search', 'client'];
 }
 
 export function canPerform(state, action){
   const role = normalizeRoleState(state).rolActivo;
-  if(role === ROLES.ADMINISTRADOR) return true;
-  if(role === ROLES.SUPERVISOR) return action === 'measurement:write';
-  return false;
+  return (ACTIONS_BY_ROLE[role] || []).includes(action);
 }
 
 export function isSupervisorContextComplete(state){
@@ -93,6 +105,7 @@ function departmentNameForAssignment(assignment, departments){
 export function isEntityInScope(state, entity, assignments = [], departments = []){
   const role = normalizeRoleState(state);
   if(role.rolActivo === ROLES.ADMINISTRADOR) return true;
+  if(role.rolActivo === ROLES.CLIENTE) return false;
   if(role.rolActivo === ROLES.BARISTA){
     return isBaristaContextComplete(role) && entity?.entity_id === role.baristaEntityId;
   }
@@ -110,6 +123,7 @@ export function filterEntities(state, entities = [], assignments = [], departmen
 export function isAssignmentInScope(state, assignment, departments = []){
   const role = normalizeRoleState(state);
   if(role.rolActivo === ROLES.ADMINISTRADOR) return true;
+  if(role.rolActivo === ROLES.CLIENTE) return false;
   if(role.rolActivo === ROLES.BARISTA){
     return isBaristaContextComplete(role) && assignment?.entity_id === role.baristaEntityId;
   }
@@ -120,6 +134,7 @@ export function isAssignmentInScope(state, assignment, departments = []){
 export function isDocumentInScope(state, document_, departmentName = ''){
   const role = normalizeRoleState(state);
   if(role.rolActivo === ROLES.ADMINISTRADOR) return true;
+  if(role.rolActivo === ROLES.CLIENTE) return false;
   if(role.rolActivo === ROLES.BARISTA){
     return isBaristaContextComplete(role) && document_?.entity_id === role.baristaEntityId;
   }
@@ -167,6 +182,7 @@ export function scopeDescription(state, workerName = ''){
     if(!isSupervisorContextComplete(role)) return 'Selecciona área y turno para ver datos';
     return `${role.supervisorArea} · ${role.supervisorTurno}`;
   }
+  if(role.rolActivo === ROLES.CLIENTE) return 'Solo atención al cliente';
   if(!isBaristaContextComplete(role)) return 'Selecciona tu trabajador para ver datos';
   return workerName ? `Solo ${workerName}` : 'Solo tu trabajador';
 }

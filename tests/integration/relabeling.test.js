@@ -93,7 +93,7 @@ describe('User Story 6 - relabel screens from configuration', () => {
     expect(logo.getAttribute('src')).toBe('cafeteria-logo.svg');
   });
 
-  it('usa terminología de cafetería y explica los tres roles en el modo RR. HH.', async () => {
+  it('usa terminología de cafetería y explica los cuatro roles en el modo RR. HH.', async () => {
     await bootWith(RRHH_CONFIG);
     expect(qs('nav-entities-label').textContent).toBe('Personal');
     expect(qs('nav-documents-label').textContent).toBe('Evaluaciones de desempeño');
@@ -102,12 +102,28 @@ describe('User Story 6 - relabel screens from configuration', () => {
     qs('role-select').dispatchEvent(new dom.window.Event('change', { bubbles: true }));
     expect(qs('nav-documents-label').textContent).toBe('Medición');
     expect(qs('role-controls').hidden).toBe(false);
-    expect([...qs('role-select').options].map(option => option.value)).toEqual(['administrador', 'supervisor', 'barista']);
-    const roleHelp = qs('role-select').nextElementSibling.textContent;
-    expect(roleHelp).toContain('Administrador');
-    expect(roleHelp).toContain('Jefe de Turno');
-    expect(roleHelp).toContain('Barista');
-    expect(roleHelp).toContain('demostrativo');
+    expect([...qs('role-select').options].map(option => option.value)).toEqual([
+      'administrador', 'supervisor', 'barista', 'cliente'
+    ]);
+    const expectedHelp = {
+      administrador: 'Gestiona personal, áreas de trabajo y metas; también puede consultar la atención.',
+      supervisor: 'Mide y consulta solo el área y el turno que ha elegido.',
+      barista: 'Consulta solo tu desempeño; no puedes modificar datos.',
+      cliente: 'Evalúa la atención por área de trabajo; no ves datos de personal.'
+    };
+    const roleHelp = qs('role-help');
+    expect(roleHelp).not.toBeNull();
+    expect(roleHelp.hidden).toBe(false);
+    expect(roleHelp.textContent.trim()).toBe(expectedHelp.supervisor);
+    expect(document.querySelector('header.topbar').textContent).not.toContain(expectedHelp.administrador);
+    expect(document.querySelector('header.topbar').textContent).not.toContain(expectedHelp.barista);
+    expect(document.querySelector('header.topbar').textContent).not.toContain(expectedHelp.cliente);
+    const selectorHelp = qs('role-select').nextElementSibling.textContent;
+    expect(selectorHelp).toContain('demostrativo');
+    expect(selectorHelp).not.toContain('Administrador / Gerente');
+    expect(selectorHelp).not.toContain('Jefe de Turno / Supervisor');
+    expect(selectorHelp).not.toContain('Barista / Trabajador');
+    expect(selectorHelp).not.toContain('Cliente / Evaluación');
     expect(qs('data-warning').textContent).toContain('ficticios');
   });
 });

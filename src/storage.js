@@ -9,6 +9,8 @@ export const DEPARTMENTS_KEY = 'erp_base_module:departamentos';
 export const HISTORY_KEY = 'erp_base_module:historial_departamentos';
 export const METAS_CONSOLIDADAS_KEY = 'erp_base_module:metas_consolidadas';
 export const GLOBAL_GOALS_KEY = 'erp_base_module:metas_globales';
+export const LICENSES_KEY = 'erp_base_module:licencias_medicas';
+export const CLIENT_RATINGS_KEY = 'erp_base_module:evaluaciones_cliente';
 
 const OPEN_END = '9999-12-31';
 
@@ -653,6 +655,29 @@ function resolveAssignmentId(payload, entityId, startDate, endDate){
   return candidates.length === 1 ? candidates[0].id_historial : '';
 }
 
+const LICENSE_BLOCKED_MESSAGE = 'El trabajador está con licencia médica de reposo total en este período; no se puede registrar una medición nueva.';
+
+function readLicensesForValidation(){
+  try{
+    const raw = localStorage.getItem(LICENSES_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  }catch{
+    return [];
+  }
+}
+
+function authorizationBlocksPeriod(entityId, bounds){
+  if(!entityId || !bounds) return false;
+  return readLicensesForValidation().some(license =>
+    license.entity_id === entityId
+    && license.estado === 'autorizada'
+    && license.tipoReposo === 'total'
+    && license.fechaInicio <= bounds.endDate
+    && (license.fechaFin || '9999-12-31') >= bounds.startDate
+  );
+}
+
 export function validateProductivityDocument(payload = {}){
   const errors = {};
   const entityId = payload.entityId || payload.entity_id || '';
@@ -663,6 +688,10 @@ export function validateProductivityDocument(payload = {}){
   if(!period || !bounds){
     errors.period = 'Selecciona un período válido en formato AAAA-MM';
   } else {
+    if(authorizationBlocksPeriod(entityId, bounds)){
+      errors.license = LICENSE_BLOCKED_MESSAGE;
+      return { valid: false, errors };
+    }
     if(payload.startDate && payload.startDate !== bounds.startDate){
       errors.startDate = 'El período debe iniciar el primer día del mes';
     }
@@ -1228,4 +1257,6 @@ export function clearAll(){
   saveDepartmentHistory([]);
   saveMetasConsolidadas([]);
   saveGlobalGoals([]);
+  writeCollection(LICENSES_KEY, 'las licencias médicas', []);
+  writeCollection(CLIENT_RATINGS_KEY, 'las evaluaciones del cliente', []);
 }

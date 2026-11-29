@@ -1,5 +1,12 @@
+export const ROLE_HELP = Object.freeze({
+  administrador: 'Gestiona personal, áreas de trabajo y metas; también puede consultar la atención.',
+  supervisor: 'Mide y consulta solo el área y el turno que ha elegido.',
+  barista: 'Consulta solo tu desempeño; no puedes modificar datos.',
+  cliente: 'Evalúa la atención por área de trabajo; no ves datos de personal.'
+});
+
 export const HELP_TEXT = Object.freeze({
-  'role-select': 'Administrador / Gerente de Cafetería: gestiona todo, incluidas las metas globales. Jefe de Turno: mide y consulta solo su área y turno. Barista / Trabajador: consulta solo sus evaluaciones. El cambio es demostrativo, no altera los datos ni solicita contraseña.',
+  'role-select': 'El cambio de rol es demostrativo, no solicita contraseña ni altera los datos.',
   'role-area': 'Para el Jefe de Turno, elige un área de trabajo: Barra, Cocina o Salón. Solo verá las mediciones de esa área.',
   'role-turn': 'Para el Jefe de Turno, elige Mañana o Tarde. Solo podrá registrar y ver mediciones de ese turno.',
   'role-worker': 'Para el Barista, elige tu trabajador. Verás únicamente tus propias evaluaciones en modo lectura.',
@@ -26,11 +33,25 @@ export const HELP_TEXT = Object.freeze({
   'state-empty': 'Todavía no hay datos. Puedes registrar el primer trabajador o cargar datos de demostración ficticios.',
   'state-partial': 'Hay datos guardados, por lo que no se completó el conjunto simulado. Revisa lo existente o usa «Cargar datos de demostración» para reemplazarlo.',
   'state-unauthorized': 'Tu rol no permite esta acción. Cambia a un rol con permisos o consulta la vista de solo lectura.',
-  'state-incomplete-context': 'Selecciona área de trabajo y turno para ver y registrar mediciones dentro de tu alcance.'
+  'state-incomplete-context': 'Selecciona área de trabajo y turno para ver y registrar mediciones dentro de tu alcance.',
+  'view-client': 'Consulta la atención de Barra, Cocina y Salón con datos ficticios. La puntuación va de 1 a 5 y la evaluación se guarda sin vínculos con trabajadores.',
+  'license-form': 'Registra ausencias laborales con fines operativos. Los estados son pendiente, autorizada, rechazada y finalizada; el reposo total impide medir y el parcial solo reduce la jornada. La licencia no elimina asignaciones ni evaluaciones históricas y no incluye información clínica.'
 });
 
 export function helpTextFor(key){
   return HELP_TEXT[key] || '';
+}
+
+export function renderRoleHelp(scope = document, role){
+  const root = scope && typeof scope.querySelectorAll === 'function' ? scope : document;
+  const node = typeof root.getElementById === 'function' ? root.getElementById('role-help') : null;
+  if(!node) return '';
+  const text = ROLE_HELP[role] || '';
+  node.textContent = text;
+  node.hidden = !text;
+  node.setAttribute('aria-live', 'polite');
+  node.setAttribute('tabindex', '-1');
+  return text;
 }
 
 export function applyHelpText(scope = document){

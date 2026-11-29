@@ -1,6 +1,8 @@
 import { loadDocuments, loadDepartments, entityDisplayName } from '../storage.js';
 import { labelFor, getConfig, isRRHHMode } from '../module-config.js';
 import { createDocumentItem } from './document-list.js';
+import { createAvailabilityBadge } from './availability-badge.js';
+import { loadLicenses } from '../license-storage.js';
 
 function escapeHtml(s){ return String(s ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
 
@@ -22,6 +24,10 @@ export function createEntityItem(entity){
     `${entity.targetDate ? '<div class="muted">Fecha objetivo: ' + escapeHtml(entity.targetDate) + '</div>' : ''}` +
     `${entity.description ? '<div class="muted">' + escapeHtml(entity.description) + '</div>' : ''}` +
     (customBits ? `<div class="muted">${customBits}</div>` : '');
+  if(isRRHHMode()){
+    const name = meta.querySelector('strong');
+    if(name) name.insertAdjacentElement('afterend', createAvailabilityBadge(entity, loadLicenses()));
+  }
   const docs = document.createElement('div');
   docs.className = 'entity-documents';
   renderDocumentsFor(entity, docs);

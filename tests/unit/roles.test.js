@@ -4,10 +4,13 @@ import {
   addDepartment, addEntity, addDepartmentAssignment
 } from '../../src/storage.js';
 import {
-  ROLES, defaultRoleState, normalizeRoleState, saveRoleState, loadRoleState,
+  ROLES, ROLE_OPTIONS, defaultRoleState, normalizeRoleState, saveRoleState, loadRoleState,
   allowedModules, canPerform, isSupervisorContextComplete, isBaristaContextComplete,
-  isDocumentInScope, filterDocuments, assertCanEditDocument, scopeDescription, roleLabel
+  isDocumentInScope, isEntityInScope, filterDocuments, assertCanEditDocument,
+  scopeDescription, roleLabel
 } from '../../src/roles.js';
+import * as rolesModule from '../../src/roles.js';
+import * as helpTextModule from '../../src/components/help-text.js';
 
 const store = new Map();
 globalThis.localStorage = {
@@ -84,6 +87,57 @@ describe('T015-T024 - control de acceso por rol', () => {
     expect(scopeDescription(state, 'Ana Torres')).toBe('Solo Ana Torres');
   });
 
+  it('ofrece exactamente cuatro roles y normaliza el rol Cliente', () => {
+    expect(ROLE_OPTIONS.map(option => option.value)).toEqual([
+      ROLES.ADMINISTRADOR, ROLES.SUPERVISOR, ROLES.BARISTA, ROLES.CLIENTE
+    ]);
+    expect(ROLE_OPTIONS.map(option => option.label)).toEqual([
+      'Administrador / Gerente de Cafetería',
+      'Jefe de Turno / Supervisor',
+      'Barista / Trabajador (Solo lectura)',
+      'Cliente / Evaluación de atención'
+    ]);
+    expect(normalizeRoleState({ rolActivo: ROLES.CLIENTE }).rolActivo).toBe(ROLES.CLIENTE);
+    expect(normalizeRoleState({ rolActivo: 'invalido' }).rolActivo).toBe(ROLES.ADMINISTRADOR);
+    expect(roleLabel(ROLES.CLIENTE)).toBe('Cliente / Evaluación de atención');
+  });
+
+  it('limita la vista del Cliente a client y su alcance a la atención', () => {
+    const state = { rolActivo: ROLES.CLIENTE };
+    expect(allowedModules(state)).toEqual(['client']);
+    expect(allowedModules({ rolActivo: ROLES.ADMINISTRADOR })).toContain('client');
+    expect(allowedModules({ rolActivo: ROLES.SUPERVISOR })).not.toContain('client');
+    expect(allowedModules({ rolActivo: ROLES.BARISTA })).not.toContain('client');
+    expect(scopeDescription(state)).toBe('Solo atención al cliente');
+    expect(isEntityInScope(state, { entity_id: 'EMP-001' })).toBe(false);
+    expect(isDocumentInScope(state, { entity_id: 'EMP-001' }, 'Barra')).toBe(false);
+    expect(() => assertCanEditDocument(state, {})).toThrow('Tu rol no permite registrar ni corregir evaluaciones.');
+  });
+
+  it('reserva license:write al administrador y client:rate al Cliente', () => {
+    const admin = { rolActivo: ROLES.ADMINISTRADOR };
+    expect(canPerform(admin, 'license:write')).toBe(true);
+    expect(canPerform(admin, 'license:read')).toBe(true);
+    expect(canPerform(admin, 'entity:write')).toBe(true);
+    expect(canPerform(admin, 'client:rate')).toBe(false);
+
+    const supervisor = { rolActivo: ROLES.SUPERVISOR };
+    expect(canPerform(supervisor, 'availability:read')).toBe(true);
+    expect(canPerform(supervisor, 'measurement:write')).toBe(true);
+    expect(canPerform(supervisor, 'license:write')).toBe(false);
+
+    const barista = { rolActivo: ROLES.BARISTA };
+    expect(canPerform(barista, 'availability:read')).toBe(true);
+    expect(canPerform(barista, 'license:write')).toBe(false);
+    expect(canPerform(barista, 'client:rate')).toBe(false);
+
+    const cliente = { rolActivo: ROLES.CLIENTE };
+    expect(canPerform(cliente, 'client:rate')).toBe(true);
+    expect(canPerform(cliente, 'client:read')).toBe(true);
+    expect(canPerform(cliente, 'license:write')).toBe(false);
+    expect(canPerform(cliente, 'measurement:write')).toBe(false);
+  });
+
   it('impide registrar mediciones fuera del alcance del supervisor', () => {
     const { ana, bruno, anaAssignment, brunoAssignment } = seedWorkers();
     const dependencies = { assignments: [anaAssignment, brunoAssignment], departments: loadDepartmentsSafe() };
@@ -95,6 +149,25 @@ describe('T015-T024 - control de acceso por rol', () => {
     expect(() => assertCanEditDocument(state, { asignacionId: brunoAssignment.id_historial, turno: 'Mañana' }, dependencies)).toThrow('área de trabajo');
     expect(() => assertCanEditDocument(state, { asignacionId: anaAssignment.id_historial, turno: 'Tarde' }, dependencies)).toThrow('turno');
     expect(ana.entity_id).not.toBe(bruno.entity_id);
+  });
+});
+
+describe('T040 - ayuda compacta del rol activo', () => {
+  const ROLE_HELP = rolesModule.ROLE_HELP || helpTextModule.ROLE_HELP;
+  const EXPECTED = {
+    [ROLES.ADMINISTRADOR]: 'Gestiona personal, áreas de trabajo y metas; también puede consultar la atención.',
+    [ROLES.SUPERVISOR]: 'Mide y consulta solo el área y el turno que ha elegido.',
+    [ROLES.BARISTA]: 'Consulta solo tu desempeño; no puedes modificar datos.',
+    [ROLES.CLIENTE]: 'Evalúa la atención por área de trabajo; no ves datos de personal.'
+  };
+
+  it('define los cuatro textos exactos de ayuda por rol', () => {
+    expect(ROLE_HELP).toBeTruthy();
+    expect(Object.keys(EXPECTED).every(role => role in ROLE_HELP)).toBe(true);
+    expect(Object.keys(ROLE_HELP)).toHaveLength(4);
+    for(const [role, text] of Object.entries(EXPECTED)){
+      expect(ROLE_HELP[role]).toBe(text);
+    }
   });
 });
 

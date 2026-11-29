@@ -13,6 +13,7 @@ import {
   loadGlobalGoals, upsertGlobalGoal
 } from './storage.js';
 import {
+  AREAS,
   ROLES,
   defaultRoleState,
   loadRoleState,
@@ -28,9 +29,26 @@ import {
   scopeDescription,
   roleLabel
 } from './roles.js';
+import { firstAvailableWorker, availabilityFor, isWorkerMeasurable } from './availability.js';
+import {
+  loadLicenses,
+  addLicense,
+  updateLicense,
+  changeLicenseStatus,
+  seedFeatureLicensesIfEmpty
+} from './license-storage.js';
+import {
+  addClientRating,
+  loadClientRatings,
+  seedClientRatingsIfEmpty,
+  summarizeClientRatings
+} from './client-ratings.js';
 import { clearEntityForm, startEntityEdit, collectEntityPayload, showEntityErrors, refreshEntityCustomFields, nextEmployeeCode, rememberEmployeeCode } from './components/entity-form.js';
 import { createEntityItem } from './components/entity-list.js';
-import { clearDocumentForm, startDocumentEdit, collectDocumentPayload, showDocumentErrors, assertDocumentFormEditable } from './components/document-form.js';
+import {
+  clearDocumentForm, startDocumentEdit, collectDocumentPayload, showDocumentErrors,
+  assertDocumentFormEditable, updateDocumentLicenseNotice, LICENSE_BLOCKED_MESSAGE
+} from './components/document-form.js';
 import { folioLabel } from './components/document-list.js';
 import { renderLogo, setupSidebarToggle, applyShellLabels, applyRoleShellPermissions, setActiveModule } from './components/shell.js';
 import { renderDashboard } from './components/dashboard.js';
@@ -41,7 +59,8 @@ import { clearAssignmentForm, startAssignmentEdit, collectAssignmentPayload, sho
 import { renderAssignmentList } from './components/assignment-list.js';
 import { renderHistoryTable } from './components/history-view.js';
 import { renderEvolutionTable } from './components/evolution-view.js';
-import { applyHelpText } from './components/help-text.js';
+import { applyHelpText, renderRoleHelp } from './components/help-text.js';
+import { availabilityLabel } from './components/availability-badge.js';
 
 function qs(id){ return document.getElementById(id); }
 function normalizeKey(value){ return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(); }
@@ -56,7 +75,13 @@ const articulo = (word) => esFemenina(word) ? 'la' : 'el';
 const demostrativo = (word) => esFemenina(word) ? 'esta' : 'este';
 const seleccionada = (word) => esFemenina(word) ? 'seleccionada' : 'seleccionado';
 
-const MODULES = ['dashboard', 'entities', 'departments', 'assignments', 'documents', 'history', 'evolution', 'search'];
+const GENERAL_DENIED = 'Tu rol no permite esta acción. Cambia a un rol con permisos o consulta tu desempeño.';
+const CLIENT_DENIED = 'Tu rol solo permite consultar y evaluar la atención por área de trabajo.';
+const LICENSE_DENIED = 'Tu rol no permite gestionar licencias médicas';
+const NO_AVAILABLE_WORKERS = 'No hay personal disponible para mostrar. Revisa licencias vigentes o estado laboral.';
+const NO_WORKER_MEASUREMENTS = 'Este trabajador no tiene evaluaciones registradas todavía.';
+
+const MODULES = ['dashboard', 'entities', 'departments', 'assignments', 'documents', 'history', 'evolution', 'search', 'client'];
 const VIEWS = {
   dashboard: 'view-dashboard',
   entities: 'view-entities',
@@ -65,13 +90,15 @@ const VIEWS = {
   documents: 'view-documents',
   history: 'view-history',
   evolution: 'view-evolution',
-  search: 'view-search'
+  search: 'view-search',
+  client: 'view-client'
 };
 
 let wired = false;
 let entitySubTab = 'add';
 let roleState = defaultRoleState();
 let currentModule = 'dashboard';
+let editingLicenseId = '';
 
 function setOptions(select, options, previousValue, placeholder){
   if(!select) return;
@@ -176,8 +203,12 @@ function visibleAssignments(){
   return assignments.filter(assignment => isAssignmentInScope(roleState, assignment, loadDepartments()));
 }
 
-function showRoleDenied(action){
-  const message = `La acción «${action}» no está permitida para ${roleLabel(roleState.rolActivo)}.`;
+function todayString(){
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function showBanner(message){
   const banner = qs('storage-error');
   if(banner){
     banner.textContent = message;
@@ -186,9 +217,64 @@ function showRoleDenied(action){
   return message;
 }
 
+function showInlineMessage(el, message, focus = false){
+  if(!el) return;
+  el.textContent = message;
+  el.hidden = false;
+  if(focus && typeof el.focus === 'function') el.focus();
+}
+
+function clearDenial(){
+  const banner = qs('storage-error');
+  if(banner){
+    banner.textContent = '';
+    banner.hidden = true;
+  }
+  clearStorageError();
+}
+
+function showRoleDenied(action){
+  const text = String(action || '').toLowerCase();
+  const isLicenseAction = text.includes('licencia');
+  let message;
+  if(isLicenseAction){
+    message = LICENSE_DENIED;
+    if(roleState.rolActivo === ROLES.CLIENTE) message += `. ${CLIENT_DENIED}`;
+    else if(roleState.rolActivo === ROLES.BARISTA) message += `. ${GENERAL_DENIED}`;
+  } else if(roleState.rolActivo === ROLES.CLIENTE){
+    message = CLIENT_DENIED;
+  } else if(roleState.rolActivo === ROLES.BARISTA){
+    message = `${GENERAL_DENIED} La acción «${action}» no está permitida para ${roleLabel(roleState.rolActivo)}.`;
+  } else {
+    message = `La acción «${action}» no está permitida para ${roleLabel(roleState.rolActivo)}.`;
+  }
+  return showBanner(message);
+}
+
+function entityOptionLabel(entity, licenses = null){
+  const label = entityDisplayName(entity);
+  const state = availabilityLabel(entity, licenses);
+  return state === 'Disponible' ? label : `${label} · ${state}`;
+}
+
+function moduleActionName(name){
+  return ({
+    dashboard: 'abrir el panel',
+    entities: 'gestionar trabajadores',
+    departments: 'gestionar áreas de trabajo',
+    assignments: 'gestionar asignaciones',
+    documents: 'registrar evaluaciones',
+    history: 'consultar el historial',
+    evolution: 'consultar la evolución',
+    search: 'buscar trabajadores',
+    client: 'evaluar la atención'
+  })[name] || `abrir ${name}`;
+}
+
 function showModule(name, opts = {}){
   if(!MODULES.includes(name)) name = 'dashboard';
   if(isRRHHMode() && !allowedModules(roleState).includes(name)){
+    showRoleDenied(moduleActionName(name));
     name = allowedModules(roleState)[0] || 'dashboard';
   }
   currentModule = name;
@@ -202,11 +288,15 @@ function showModule(name, opts = {}){
       departments: visibleDepartments(),
       assignments: visibleAssignments()
     });
+    renderAvailabilityPanel();
+    applyBaristaEmptyState();
   }
   if(name === 'entities'){
     setEntitySubTab(opts.entityTab || 'add');
     populateDocumentEntitySelect();
     populateEditEntitySelect();
+    populateLicenseEntitySelect();
+    renderLicenseList();
     if(opts.newRecord || !qs('entity-id').value) clearEntityForm();
     else refreshEntityCustomFields(collectEntityPayload());
     if(opts.focusForm) qs('name').focus();
@@ -241,8 +331,11 @@ function showModule(name, opts = {}){
     refreshSearch();
     if(opts.focusSearch) qs('search-input').focus();
   }
+  if(name === 'client'){
+    renderClientView();
+  }
   showPendingStorageError();
-  applyHelpText(qs(VIEWS[name]));
+  applyHelpText(document);
   const announcer = qs('route-announcer');
   if(announcer){
     const activeNav = document.querySelector(`.nav-module[data-module="${name}"]`);
@@ -256,7 +349,9 @@ function populateDocumentEntitySelect(){
   const select = qs('document-entity');
   const prev = select.value;
   const entities = visibleEntities();
-  setOptions(select, entities.map(e => ({ value: e.entity_id, label: entityDisplayName(e) })), prev, isRRHHMode() ? '-- Selecciona personal --' : undefined);
+  const licenses = isRRHHMode() ? loadLicenses() : null;
+  setOptions(select, entities.map(e => ({ value: e.entity_id, label: licenses ? entityOptionLabel(e, licenses) : entityDisplayName(e) })), prev, isRRHHMode() ? '-- Selecciona personal --' : undefined);
+  if(isRRHHMode()) updateDocumentLicenseNotice(entities.find(e => e.entity_id === select.value), qs('productivity-period')?.value || '', licenses);
 }
 
 function populateEditEntitySelect(){
@@ -321,11 +416,13 @@ function populateEditDocumentSelect(){
   const select = qs('edit-document');
   const prev = select.value;
   const entities = loadEntities();
+  const licenses = isRRHHMode() ? loadLicenses() : null;
   const options = visibleDocuments().map(d => {
     const entity = entities.find(e => e.entity_id === d.entity_id);
+    const name = entity ? (licenses ? entityOptionLabel(entity, licenses) : entityDisplayName(entity)) : 'Personal no identificado';
     const label = isRRHHMode()
-      ? `${entity ? entityDisplayName(entity) : 'Personal no identificado'} · ${getDocumentPeriod(d) || ''} · ${d.indicador || ''}`
-      : `${entity ? entityDisplayName(entity) : 'Personal no identificado'} · ${folioLabel(d)} · ${d.startDate} · ${d.endDate}`;
+      ? `${name} · ${getDocumentPeriod(d) || ''} · ${d.indicador || ''}`
+      : `${name} · ${folioLabel(d)} · ${d.startDate} · ${d.endDate}`;
     return { value: d.id, label };
   });
   setOptions(select, options, prev, `-- Selecciona ${articulo(labelFor('document'))} ${labelFor('document').toLowerCase()} --`);
@@ -362,10 +459,15 @@ function populateAssignmentSelects(){
   const entityPrev = qs('assignment-entity')?.value;
   const departmentPrev = qs('assignment-department')?.value;
   const filterPrev = qs('assignment-entity-filter')?.value;
+  const licenses = isRRHHMode() ? loadLicenses() : null;
+  const options = entities.map(e => ({
+    value: e.entity_id,
+    label: licenses ? entityOptionLabel(e, licenses) : entityDisplayName(e)
+  }));
 
-  setOptions(qs('assignment-entity'), entities.map(e => ({ value: e.entity_id, label: entityDisplayName(e) })), entityPrev, '-- Selecciona personal --');
+  setOptions(qs('assignment-entity'), options, entityPrev, '-- Selecciona personal --');
   setOptions(qs('assignment-department'), departments.map(d => ({ value: d.id_departamento, label: d.nombre })), departmentPrev, '-- Selecciona un área de trabajo --');
-  setOptions(qs('assignment-entity-filter'), entities.map(e => ({ value: e.entity_id, label: entityDisplayName(e) })), filterPrev, 'Todo el personal');
+  setOptions(qs('assignment-entity-filter'), options, filterPrev, 'Todo el personal');
   populateEditAssignmentSelect();
 }
 
@@ -392,7 +494,8 @@ function refreshAssignments(){
     qs('assignment-list'),
     assignments,
     a => loadDepartments().find(d => d.id_departamento === a.id_departamento)?.nombre || 'Área de trabajo desconocida',
-    a => loadDocuments().filter(d => d.asignacionId === a.id_historial).length
+    a => loadDocuments().filter(d => d.asignacionId === a.id_historial).length,
+    a => loadEntities().find(e => e.entity_id === a.entity_id) || null
   );
   const empty = qs('assignment-empty');
   if(empty) empty.hidden = assignments.length > 0;
@@ -512,6 +615,8 @@ function afterSaveRefresh(){
   populateHistoryEntitySelect();
   populateEvolutionEntitySelect();
   populateEvolutionFilters();
+  renderLicenseList();
+  renderAvailabilityPanel();
 }
 
 function handleEntitySubmit(ev){
@@ -563,6 +668,7 @@ function showDuplicateWarning(payload, id){
 
 function handleDocumentSubmit(ev){
   ev.preventDefault();
+  clearDenial();
   try{
     assertDocumentFormEditable(roleState);
   }catch(e){
@@ -573,6 +679,13 @@ function handleDocumentSubmit(ev){
   const payload = collectDocumentPayload();
 
   if(isRRHHMode()){
+    const selectedEntity = loadEntities().find(e => e.entity_id === payload.entityId || e.entity_id === payload.entity_id);
+    const period = payload.period || payload.periodo || '';
+    if(selectedEntity && period && !isWorkerMeasurable(selectedEntity, period, loadLicenses())){
+      updateDocumentLicenseNotice(selectedEntity, period, loadLicenses());
+      showBanner(LICENSE_BLOCKED_MESSAGE);
+      return;
+    }
     try{
       assertCanEditDocument(roleState, payload, {
         assignments: loadDepartmentHistory(),
@@ -585,6 +698,10 @@ function handleDocumentSubmit(ev){
     const hasDuplicate = showDuplicateWarning(payload, id);
     const { valid, errors } = validateDocument(payload);
     showDocumentErrors(errors);
+    if(errors.license){
+      showBanner(errors.license);
+      return;
+    }
     if(!valid) return;
     if(hasDuplicate){
       const proceed = typeof confirm === 'function'
@@ -919,11 +1036,312 @@ function renderEvolution(){
   }
 }
 
+function ensureBaristaWorkerSelection(){
+  if(!isRRHHMode() || roleState.rolActivo !== ROLES.BARISTA) return;
+  const entities = loadEntities();
+  const licenses = loadLicenses();
+  const valid = entities.some(entity =>
+    entity.entity_id === roleState.baristaEntityId
+    && entity.estadoLaboral !== 'Inactivo'
+    && isWorkerMeasurable(entity, undefined, licenses)
+  );
+  if(valid) return;
+  const selected = firstAvailableWorker(entities, licenses);
+  roleState = saveRoleState({ ...roleState, baristaEntityId: selected });
+}
+
 function populateRoleWorkerSelect(){
   const select = qs('role-worker');
   if(!select) return;
   const entities = loadEntities();
-  setOptions(select, entities.map(entity => ({ value: entity.entity_id, label: entityDisplayName(entity) })), roleState.baristaEntityId, '-- Selecciona tu trabajador --');
+  const licenses = loadLicenses();
+  setOptions(select, entities.map(entity => ({ value: entity.entity_id, label: entityOptionLabel(entity, licenses) })), roleState.baristaEntityId, '-- Selecciona tu trabajador --');
+}
+
+function renderAvailabilityPanel(){
+  const panel = qs('dashboard-availability');
+  if(!panel) return;
+  if(!isRRHHMode() || !canPerform(roleState, 'availability:read')){
+    panel.hidden = true;
+    panel.textContent = '';
+    return;
+  }
+  panel.hidden = false;
+  panel.replaceChildren();
+  const licenses = loadLicenses();
+  if(roleState.rolActivo === ROLES.BARISTA){
+    const worker = loadEntities().find(entity => entity.entity_id === roleState.baristaEntityId);
+    if(!worker){
+      panel.textContent = NO_AVAILABLE_WORKERS;
+      return;
+    }
+    const availability = availabilityFor(worker, undefined, licenses);
+    panel.textContent = availability.estado === 'Disponible'
+      ? `${entityDisplayName(worker)}: Disponible para registrar evaluaciones.`
+      : `${entityDisplayName(worker)}: ${availability.estado}.`;
+    return;
+  }
+  const today = todayString();
+  const active = licenses.filter(license =>
+    license.estado === 'autorizada'
+    && license.fechaInicio <= today
+    && (!license.fechaFin || license.fechaFin >= today)
+  );
+  const available = loadEntities().filter(entity =>
+    entity.estadoLaboral !== 'Inactivo' && availabilityFor(entity, undefined, licenses).estado === 'Disponible'
+  ).length;
+  const summary = document.createElement('div');
+  summary.className = 'availability-summary-line';
+  summary.textContent = `Disponibles: ${available} · ${active.length} licencia${active.length === 1 ? '' : 's'} médica${active.length === 1 ? '' : 's'} vigente${active.length === 1 ? '' : 's'}`;
+  panel.appendChild(summary);
+  if(active.length === 0) return;
+  const states = document.createElement('div');
+  states.className = 'availability-summary-badges';
+  for(const license of active){
+    const entity = loadEntities().find(item => item.entity_id === license.entity_id);
+    if(!entity) continue;
+    const availability = availabilityFor(entity, undefined, licenses);
+    const badge = document.createElement('span');
+    badge.className = 'availability-badge';
+    badge.dataset.availability = license.tipoReposo === 'total' ? 'no-disponible-licencia' : 'jornada-reducida-licencia';
+    badge.textContent = availability.estado;
+    badge.title = 'La licencia médica no elimina asignaciones ni borra evaluaciones históricas.';
+    states.appendChild(badge);
+  }
+  panel.appendChild(states);
+}
+
+function applyBaristaEmptyState(){
+  if(roleState.rolActivo !== ROLES.BARISTA) return;
+  const activity = qs('dashboard-activity');
+  if(!activity) return;
+  if(!roleState.baristaEntityId){
+    activity.textContent = NO_AVAILABLE_WORKERS;
+    return;
+  }
+  if(visibleDocuments().length === 0){
+    activity.textContent = NO_WORKER_MEASUREMENTS;
+  }
+}
+
+function formatShortDate(value){
+  if(!value) return '—';
+  const parts = String(value).split('-').map(Number);
+  if(parts.length !== 3 || parts.some(number => !Number.isFinite(number))) return String(value);
+  return `${String(parts[2]).padStart(2, '0')}/${String(parts[1]).padStart(2, '0')}/${parts[0]}`;
+}
+
+function populateClientDepartments(){
+  const select = qs('client-department');
+  if(!select) return;
+  const current = select.value || AREAS[0];
+  setOptions(select, AREAS.map(area => ({ value: area, label: area })), current);
+  const date = qs('client-date');
+  if(date && !date.value) date.value = todayString();
+  const score = qs('client-score');
+  if(score && !score.value) score.value = '1';
+}
+
+function renderClientSummary(){
+  const node = qs('client-summary');
+  if(!node) return;
+  const summary = summarizeClientRatings();
+  node.replaceChildren();
+  const total = document.createElement('p');
+  total.className = 'client-summary-total';
+  total.textContent = `Opiniones registradas: ${summary.total} · Promedio general: ${Number(summary.promedioGeneral || 0).toFixed(1)} / 5`;
+  node.appendChild(total);
+  const grid = document.createElement('div');
+  grid.className = 'client-summary-grid';
+  for(const area of AREAS){
+    const data = summary.porDepartamento[area];
+    const card = document.createElement('div');
+    card.className = 'client-summary-card';
+    card.innerHTML = `<strong>${escapeHtml(area)}</strong><span>${data.total} opiniones</span><span>Promedio ${Number(data.promedio || 0).toFixed(1)} / 5</span>`;
+    grid.appendChild(card);
+  }
+  node.appendChild(grid);
+}
+
+function renderClientList(){
+  const list = qs('client-list');
+  const empty = qs('client-empty');
+  if(!list) return;
+  const ratings = loadClientRatings().slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  list.replaceChildren();
+  if(empty) empty.hidden = ratings.length > 0;
+  for(const rating of ratings.slice(0, 8)){
+    const li = document.createElement('li');
+    li.className = 'client-rating-item';
+    const comment = rating.comentario ? ` · ${rating.comentario}` : '';
+    li.textContent = `${rating.departamento} · ${rating.puntuacion}/5 · ${formatShortDate(rating.fecha)}${comment}`;
+    list.appendChild(li);
+  }
+}
+
+function renderClientView(){
+  if(!qs('view-client')) return;
+  populateClientDepartments();
+  renderClientSummary();
+  renderClientList();
+}
+
+function handleClientRatingSubmit(ev){
+  ev.preventDefault();
+  const error = qs('client-error');
+  if(error){ error.textContent = ''; error.hidden = true; }
+  if(!canPerform(roleState, 'client:rate')){
+    showRoleDenied('evaluar la atención');
+    return;
+  }
+  const payload = {
+    departamento: qs('client-department').value,
+    puntuacion: qs('client-score').value,
+    comentario: qs('client-comment').value,
+    fecha: qs('client-date').value
+  };
+  try{
+    addClientRating(payload);
+  }catch(e){
+    showInlineMessage(error, e.message, true);
+    showStorageFailure(e);
+    return;
+  }
+  qs('client-comment').value = '';
+  qs('client-date').value = todayString();
+  renderClientView();
+  if(error){ error.textContent = 'Evaluación registrada. Gracias por tu opinión.'; error.hidden = false; }
+}
+
+function populateLicenseEntitySelect(){
+  const select = qs('license-entity');
+  if(!select) return;
+  const prev = select.value;
+  const licenses = loadLicenses();
+  setOptions(select, loadEntities().map(entity => ({ value: entity.entity_id, label: entityOptionLabel(entity, licenses) })), prev, '-- Selecciona personal --');
+}
+
+function clearLicenseForm(){
+  editingLicenseId = '';
+  ['license-start', 'license-end'].forEach(id => { const el = qs(id); if(el) el.value = ''; });
+  const entity = qs('license-entity');
+  if(entity) entity.value = '';
+  const type = qs('license-type');
+  if(type) type.value = 'total';
+  const status = qs('license-status');
+  if(status) status.value = 'pendiente';
+  const error = qs('license-error');
+  if(error){ error.textContent = ''; error.hidden = true; }
+  const cancel = qs('license-cancel-edit');
+  if(cancel) cancel.hidden = true;
+  const submit = qs('license-submit');
+  if(submit) submit.textContent = 'Guardar licencia médica';
+}
+
+function startLicenseEdit(id){
+  const license = loadLicenses().find(item => item.id === id);
+  if(!license) return;
+  editingLicenseId = license.id;
+  qs('license-entity').value = license.entity_id;
+  qs('license-start').value = license.fechaInicio || '';
+  qs('license-end').value = license.fechaFin || '';
+  qs('license-type').value = license.tipoReposo || 'total';
+  qs('license-status').value = license.estado || 'pendiente';
+  const cancel = qs('license-cancel-edit');
+  if(cancel) cancel.hidden = false;
+  const submit = qs('license-submit');
+  if(submit) submit.textContent = 'Actualizar licencia médica';
+}
+
+function renderLicenseList(){
+  const list = qs('license-list');
+  const empty = qs('license-empty');
+  if(!list) return;
+  const licenses = loadLicenses();
+  const entities = loadEntities();
+  list.replaceChildren();
+  if(empty) empty.hidden = licenses.length > 0;
+  const canManage = canPerform(roleState, 'license:write');
+  for(const license of licenses){
+    const li = document.createElement('li');
+    li.className = 'license-item';
+    li.dataset.id = license.id;
+    const entity = entities.find(item => item.entity_id === license.entity_id);
+    const text = document.createElement('div');
+    text.innerHTML = `<strong>${escapeHtml(entity ? entityDisplayName(entity) : 'Personal no identificado')}</strong>` +
+      `<div class="muted">${escapeHtml(license.fechaInicio || '')} → ${escapeHtml(license.fechaFin || 'fecha abierta')} · ${escapeHtml(license.tipoReposo || '')} · ${escapeHtml(license.estado || '')}</div>`;
+    li.appendChild(text);
+    const worker = entity ? availabilityFor(entity, undefined, licenses) : null;
+    if(worker && worker.estado !== 'Disponible'){
+      const badge = document.createElement('span');
+      badge.className = 'availability-badge';
+      badge.dataset.availability = worker.estado === 'Inactivo' ? 'inactivo' : (license.tipoReposo === 'total' ? 'no-disponible-licencia' : 'jornada-reducida-licencia');
+      badge.textContent = worker.estado;
+      badge.title = 'La licencia médica no elimina asignaciones ni borra evaluaciones históricas.';
+      text.querySelector('strong')?.insertAdjacentElement('afterend', badge);
+    }
+    if(canManage && license.estado !== 'finalizada'){
+      const actions = document.createElement('div');
+      actions.className = 'license-actions';
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'secondary small';
+      edit.dataset.action = 'edit-license';
+      edit.dataset.id = license.id;
+      edit.textContent = 'Editar';
+      actions.appendChild(edit);
+      if(license.estado === 'pendiente'){
+        const authorize = document.createElement('button');
+        authorize.type = 'button';
+        authorize.className = 'secondary small';
+        authorize.dataset.action = 'authorize-license';
+        authorize.dataset.id = license.id;
+        authorize.textContent = 'Autorizar';
+        actions.appendChild(authorize);
+      }
+      if(license.estado === 'autorizada'){
+        const finish = document.createElement('button');
+        finish.type = 'button';
+        finish.className = 'secondary small';
+        finish.dataset.action = 'finish-license';
+        finish.dataset.id = license.id;
+        finish.textContent = 'Finalizar';
+        actions.appendChild(finish);
+      }
+      li.appendChild(actions);
+    }
+    list.appendChild(li);
+  }
+}
+
+function handleLicenseSubmit(ev){
+  ev.preventDefault();
+  const error = qs('license-error');
+  if(error){ error.textContent = ''; error.hidden = true; }
+  if(!canPerform(roleState, 'license:write')){
+    showRoleDenied('gestionar licencias médicas');
+    return;
+  }
+  const payload = {
+    entity_id: qs('license-entity').value,
+    fechaInicio: qs('license-start').value,
+    fechaFin: qs('license-end').value || null,
+    tipoReposo: qs('license-type').value,
+    estado: qs('license-status').value
+  };
+  try{
+    if(editingLicenseId) updateLicense(editingLicenseId, payload);
+    else addLicense(payload);
+  }catch(e){
+    showInlineMessage(error, e.message, true);
+    showBanner(e.message);
+    return;
+  }
+  clearLicenseForm();
+  renderLicenseList();
+  renderAvailabilityPanel();
+  afterSaveRefresh();
+  if(error){ error.textContent = 'Licencia médica guardada correctamente.'; error.hidden = false; }
 }
 
 function applyRoleControls(){
@@ -942,11 +1360,13 @@ function applyRoleControls(){
     qs('role-turn').value = roleState.supervisorTurno;
   }
   if(barista){
+    ensureBaristaWorkerSelection();
     populateRoleWorkerSelect();
   }
   const selectedWorker = loadEntities().find(entity => entity.entity_id === roleState.baristaEntityId);
   const workerName = selectedWorker ? entityDisplayName(selectedWorker) : '';
   const scope=qs('role-scope'); if(scope) scope.textContent = `Rol activo: ${roleLabel(roleState.rolActivo)} · ${scopeDescription(roleState, workerName)}`;
+  renderRoleHelp(document, roleState.rolActivo);
   applyHelpText(document);
 }
 
@@ -969,8 +1389,18 @@ function applyRolePermissions(){
   qs('action-open-entities').hidden = !canManageEntities;
   qs('action-new-document').hidden = !canWriteMeasurement;
   qs('action-find').hidden = !allowed.includes('search');
+  const loadDemoAction = qs('action-load-demo');
+  if(loadDemoAction) loadDemoAction.hidden = !canManageEntities;
+  const clientAction = qs('action-open-client');
+  if(clientAction) clientAction.hidden = !allowed.includes('client');
+  const licenseForm = qs('license-form');
+  if(licenseForm) licenseForm.hidden = !canPerform(roleState, 'license:write');
+  const licenseCard = qs('license-card');
+  if(licenseCard) licenseCard.hidden = !canPerform(roleState, 'license:read');
   const historyAction = qs('action-open-history');
   if(historyAction) historyAction.hidden = !allowed.includes('history');
+  const historyActionTitle = qs('action-open-history-title');
+  if(historyActionTitle) historyActionTitle.textContent = roleState.rolActivo === ROLES.BARISTA ? 'Mi desempeño' : 'Historial';
   qs('entity-form').closest('section').hidden = !canManageEntities;
   qs('edit-entity').closest('section').hidden = !canManageEntities;
   qs('document-form').closest('section').hidden = !canWriteMeasurement;
@@ -1016,14 +1446,18 @@ function refreshAfterRoleChange(){
   populateEditDocumentSelect();
   refreshDepartments();
   refreshAssignments();
+  populateLicenseEntitySelect();
+  renderLicenseList();
   populateHistoryEntitySelect();
   populateEvolutionEntitySelect();
   populateEvolutionFilters();
+  renderClientView();
+  renderAvailabilityPanel();
   showModule(currentModule);
 }
 
 function handleRoleChange(){
-  const next = defaultRoleState();
+  const next = { ...roleState };
   next.rolActivo = qs('role-select').value;
   if(next.rolActivo === ROLES.SUPERVISOR){
     next.supervisorArea = qs('role-area').value;
@@ -1032,7 +1466,10 @@ function handleRoleChange(){
   if(next.rolActivo === ROLES.BARISTA){
     next.baristaEntityId = qs('role-worker').value;
   }
+  clearDenial();
   roleState = saveRoleState(normalizeRoleState(next));
+  if(roleState.rolActivo === ROLES.CLIENTE) currentModule = 'client';
+  else if(currentModule === 'client') currentModule = 'dashboard';
   applyRoleControls();
   applyRolePermissions();
   refreshAfterRoleChange();
@@ -1115,7 +1552,7 @@ function applyLabels(config){
   qs('deactivate-entity').hidden = !rrhh;
   document.querySelectorAll('.rrhh-nav').forEach(el => {
     el.hidden = !rrhh;
-    el.classList.toggle('nav-module', rrhh);
+    if(el.id !== 'nav-client') el.classList.toggle('nav-module', rrhh);
   });
   qs('productivity-fields').hidden = !rrhh;
   qs('document-status-control').hidden = rrhh;
@@ -1183,10 +1620,17 @@ function handleLoadDemoData(){
     if(!needsDemoSeed() && typeof confirm === 'function'
       && !confirm('Ya existen datos guardados. ¿Reemplazarlos por los datos de demostración ficticios?')) return;
     loadDemoData({ force: true });
+    if(isRRHHMode()){
+      seedFeatureLicensesIfEmpty();
+      seedClientRatingsIfEmpty();
+    }
     clearEntityForm();
     clearDocumentForm();
     clearDepartmentForm();
     clearAssignmentForm();
+    clearLicenseForm();
+    afterSaveRefresh();
+    renderClientView();
     showModule('dashboard');
   }catch(error){
     showStorageFailure(error);
@@ -1207,6 +1651,33 @@ function wireEvents(){
   qs('role-turn')?.addEventListener('change', handleRoleContextChange);
   qs('role-worker')?.addEventListener('change', handleRoleContextChange);
   qs('global-goal-form')?.addEventListener('submit', handleGlobalGoalSubmit);
+  qs('client-form')?.addEventListener('submit', handleClientRatingSubmit);
+  qs('license-form')?.addEventListener('submit', handleLicenseSubmit);
+  qs('license-cancel-edit')?.addEventListener('click', clearLicenseForm);
+  qs('license-list')?.addEventListener('click', (ev) => {
+    const button = ev.target.closest('button[data-action]');
+    if(!button) return;
+    if(!canPerform(roleState, 'license:write')){
+      showRoleDenied('gestionar licencias médicas');
+      return;
+    }
+    const id = button.dataset.id;
+    if(button.dataset.action === 'edit-license'){
+      startLicenseEdit(id);
+      qs('license-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    try{
+      if(button.dataset.action === 'authorize-license') changeLicenseStatus(id, 'autorizada');
+      if(button.dataset.action === 'finish-license') changeLicenseStatus(id, 'finalizada');
+      clearLicenseForm();
+      renderLicenseList();
+      afterSaveRefresh();
+    }catch(e){
+      showBanner(e.message);
+    }
+  });
+  qs('action-open-client')?.addEventListener('click', () => showModule('client'));
   qs('action-new-entity').addEventListener('click', () => showModule('entities', { newRecord: true, focusForm: true }));
   qs('action-new-document').addEventListener('click', () => showModule('documents', { newRecord: true, focusForm: true }));
   qs('action-open-entities').addEventListener('click', () => showModule('entities'));
@@ -1248,7 +1719,15 @@ function wireEvents(){
   qs('document-cancel-edit').addEventListener('click', clearDocumentForm);
   setupSearchBar(qs('search-input'), () => refreshSearch());
   qs('edit-entity').addEventListener('change', onEditEntityChange);
-  qs('edit-document').addEventListener('change', onEditDocumentChange);
+  qs('edit-document').addEventListener('change', () => {
+    onEditDocumentChange();
+    if(isRRHHMode()){
+      const id = qs('edit-document').value;
+      const doc = loadDocuments().find(item => item.id === id);
+      const entity = loadEntities().find(item => item.entity_id === doc?.entity_id);
+      updateDocumentLicenseNotice(entity, qs('productivity-period')?.value || '', loadLicenses());
+    }
+  });
   qs('document-history-search')?.addEventListener('input', renderDocumentHistoryTable);
   qs('document-history-body')?.addEventListener('click', (ev) => {
     const btn = ev.target.closest('button[data-action]');
@@ -1282,10 +1761,14 @@ function wireEvents(){
     if(isRRHHMode()){
       populateProductivityAssignments();
       suggestIndicatorsForEntity();
+      updateDocumentLicenseNotice(loadEntities().find(e => e.entity_id === qs('document-entity').value), qs('productivity-period')?.value || '', loadLicenses());
     }
   });
   qs('productivity-period').addEventListener('change', () => {
-    if(isRRHHMode()) populateProductivityAssignments();
+    if(isRRHHMode()){
+      populateProductivityAssignments();
+      updateDocumentLicenseNotice(loadEntities().find(e => e.entity_id === qs('document-entity').value), qs('productivity-period').value, loadLicenses());
+    }
   });
 
   qs('history-entity').addEventListener('change', renderHistory);
@@ -1304,8 +1787,13 @@ export function initApp(resolved, options = {}){
   clearStorageError();
   showConfigErrors(resolved.errors);
   setActiveConfig(resolved.config);
-  if(!options.skipDemoSeed && isRRHHMode()) seedDemoDataIfEmpty();
-  roleState = loadRoleState();
+  if(!options.skipDemoSeed && isRRHHMode()){
+    seedDemoDataIfEmpty();
+    seedFeatureLicensesIfEmpty();
+    seedClientRatingsIfEmpty();
+  }
+  roleState = saveRoleState(loadRoleState());
+  currentModule = roleState.rolActivo === ROLES.CLIENTE ? 'client' : 'dashboard';
   applyTheme(resolved.config);
   renderLogo(qs('logo-mark'));
   setupSidebarToggle(qs('logo-mark'));
@@ -1317,7 +1805,11 @@ export function initApp(resolved, options = {}){
   clearDocumentForm();
   clearDepartmentForm();
   clearAssignmentForm();
-  showModule('dashboard');
+  clearLicenseForm();
+  populateLicenseEntitySelect();
+  renderLicenseList();
+  renderClientView();
+  showModule(currentModule);
   showPendingStorageError();
 }
 

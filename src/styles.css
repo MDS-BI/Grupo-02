@@ -198,7 +198,28 @@ p { margin: 0 0 12px; }
   transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease, gap 220ms ease, padding 220ms ease;
 }
 
-.nav-module svg { flex-shrink: 0; }
+.nav-module svg,
+.nav-client-link svg { flex-shrink: 0; }
+
+.nav-client-link {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 11px 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.93rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.nav-client-link:hover { background: color-mix(in srgb, var(--cafe-beige) 14%, transparent); color: #ffffff; }
+.nav-client-link.active { background: linear-gradient(135deg, var(--accent), var(--accent-dark)); color: #ffffff; font-weight: 600; box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 30%, transparent); }
 
 .nav-label {
   max-width: 170px;
@@ -1280,3 +1301,31 @@ tbody tr:hover td { background: var(--chip); }
 .global-goal-card .field-row > div { display:flex; flex-direction:column; }
 .global-goal-card button { margin-top:12px; }
 .notice { margin:0 0 16px; padding:10px 12px; border:1px solid var(--accent-line); border-radius:10px; background:var(--accent-soft); color:var(--text); font-size:0.82rem; }
+.role-controls { flex-wrap:wrap; max-width:min(720px, 58vw); }
+.role-help { max-width:240px; font-size:0.72rem; font-weight:500; line-height:1.25; color:var(--muted); }
+.role-help:focus-visible,
+.availability-summary:focus-visible,
+#client-form:focus-visible,
+#license-form:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.availability-summary { margin:0 0 16px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:color-mix(in srgb, var(--cafe-beige) 14%, var(--surface)); font-size:0.82rem; color:var(--text); }
+.availability-summary-line { font-weight:600; }
+.availability-summary-badges { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.availability-badge { display:inline-flex; align-items:center; margin-left:8px; padding:2px 7px; border:1px solid var(--border); border-radius:999px; background:var(--surface); color:var(--muted); font-size:0.68rem; font-weight:600; white-space:nowrap; vertical-align:middle; }
+.availability-badge[data-availability="no-disponible-licencia"] { border-color:color-mix(in srgb, var(--danger, #b42318) 45%, var(--border)); background:color-mix(in srgb, var(--danger, #b42318) 10%, var(--surface)); color:var(--danger, #b42318); }
+.availability-badge[data-availability="jornada-reducida-licencia"] { border-color:color-mix(in srgb, var(--accent) 45%, var(--border)); background:color-mix(in srgb, var(--accent) 10%, var(--surface)); color:var(--accent-dark); }
+.availability-badge[data-availability="inactivo"] { opacity:0.75; }
+.warning { margin:8px 0; padding:8px 10px; border:1px solid color-mix(in srgb, var(--accent) 45%, var(--border)); border-radius:8px; background:color-mix(in srgb, var(--accent) 8%, var(--surface)); color:var(--text); font-size:0.78rem; }
+.license-item { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); }
+.license-item:last-child { border-bottom:0; }
+.license-actions { display:flex; gap:6px; flex-wrap:wrap; }
+.client-summary-total { margin:0 0 10px; font-size:0.86rem; font-weight:600; color:var(--navy); }
+.client-summary-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.client-summary-card { display:flex; flex-direction:column; gap:3px; padding:12px; border:1px solid var(--border); border-radius:10px; background:color-mix(in srgb, var(--cafe-beige) 14%, var(--surface)); font-size:0.8rem; }
+.client-summary-card strong { color:var(--navy); }
+.client-rating-item { padding:10px 0; border-bottom:1px solid var(--border); font-size:0.84rem; }
+.client-rating-item:last-child { border-bottom:0; }
+@media (max-width: 700px) {
+  .role-controls { max-width:100%; }
+  .client-summary-grid { grid-template-columns:1fr; }
+  .license-item { align-items:flex-start; flex-direction:column; }
+}

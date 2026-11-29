@@ -15,6 +15,8 @@ import {
 } from '../../src/storage.js';
 import { setActiveConfig, RRHH_CONFIG } from '../../src/module-config.js';
 import { defaultRoleState, saveRoleState, ROLES } from '../../src/roles.js';
+import { loadLicenses, seedFeatureLicensesIfEmpty } from '../../src/license-storage.js';
+import { addClientRating, loadClientRatings, seedClientRatingsIfEmpty } from '../../src/client-ratings.js';
 
 const store = new Map();
 globalThis.localStorage = {
@@ -86,5 +88,46 @@ describe('T004/T005/T006 - precarga automática de datos de cafetería', () => {
     expect(() => upsertGlobalGoal({ ...goal, metaGlobal: 10 })).toThrow('Administrador');
     expect(loadGlobalGoals()).toHaveLength(1);
     expect(loadGlobalGoals()[0].metaGlobal).toBe(90);
+  });
+});
+
+describe('T015 - precarga aditiva de la feature', () => {
+  function seedFeature(){
+    seedFeatureLicensesIfEmpty();
+    seedClientRatingsIfEmpty();
+  }
+
+  it('mantiene 10 aperturas sin duplicados y conserva evaluaciones del Cliente', () => {
+    seedDemoDataIfEmpty();
+    seedFeature();
+    saveRoleState({ rolActivo: ROLES.CLIENTE });
+    const own = addClientRating({ departamento: 'Salón', puntuacion: 1, fecha: '2026-01-15', comentario: '' });
+
+    for(let aperture = 0; aperture < 10; aperture += 1){
+      seedDemoDataIfEmpty();
+      seedFeature();
+    }
+
+    expect(loadLicenses()).toHaveLength(2);
+    expect(loadClientRatings()).toHaveLength(7);
+    expect(loadClientRatings().filter(rating => rating.origen === 'cliente')).toEqual([own]);
+    expect(loadEntities()).toHaveLength(6);
+  });
+
+  it('limpia las dos claves nuevas en la recarga forzada', () => {
+    seedDemoDataIfEmpty();
+    saveRoleState({ rolActivo: ROLES.CLIENTE });
+    seedFeature();
+    expect(loadLicenses()).toHaveLength(2);
+    expect(loadClientRatings()).toHaveLength(6);
+
+    loadDemoData({ force: true });
+
+    expect(JSON.parse(localStorage.getItem('erp_base_module:licencias_medicas'))).toEqual([]);
+    expect(JSON.parse(localStorage.getItem('erp_base_module:evaluaciones_cliente'))).toEqual([]);
+
+    seedFeature();
+    expect(loadLicenses()).toHaveLength(2);
+    expect(loadClientRatings()).toHaveLength(6);
   });
 });

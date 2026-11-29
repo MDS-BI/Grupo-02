@@ -202,7 +202,8 @@ describe('T041 - ayudas para estados especiales', () => {
 describe('T040-T043 - ayudas contextuales', () => {
   it('muestra ayuda visible y accesible en los controles principales', async () => {
     await setup();
-    const helped = [...document.querySelectorAll('[data-help]')];
+    const helped = [...document.querySelectorAll('[data-help]')]
+      .filter(node => node.getAttribute('data-help') !== 'role-help');
     expect(helped.length).toBeGreaterThanOrEqual(10);
     helped.forEach(node => {
       expect(node.getAttribute('title')).toBeTruthy();
@@ -210,5 +211,41 @@ describe('T040-T043 - ayudas contextuales', () => {
     });
     expect(qs('role-select').nextElementSibling.textContent).toContain('demostrativo');
     expect(qs('document-form').nextElementSibling.textContent).toContain('evaluación');
+  });
+
+  it('mantiene cuatro roles, ayuda compacta por rol y terminología de cafetería', async () => {
+    await setup();
+    const expectedHelp = {
+      administrador: 'Gestiona personal, áreas de trabajo y metas; también puede consultar la atención.',
+      supervisor: 'Mide y consulta solo el área y el turno que ha elegido.',
+      barista: 'Consulta solo tu desempeño; no puedes modificar datos.',
+      cliente: 'Evalúa la atención por área de trabajo; no ves datos de personal.'
+    };
+
+    expect([...qs('role-select').options].map(option => option.value)).toEqual([
+      'administrador', 'supervisor', 'barista', 'cliente'
+    ]);
+
+    for(const [role, text] of Object.entries(expectedHelp)){
+      changeRole(role);
+      expect(qs('role-help')).not.toBeNull();
+      expect(qs('role-help').hidden).toBe(false);
+      expect(qs('role-help').textContent.trim()).toBe(text);
+      for(const otherText of Object.values(expectedHelp).filter(item => item !== text)){
+        expect(document.querySelector('header.topbar').textContent).not.toContain(otherText);
+      }
+    }
+
+    const selectorHelp = qs('role-select').nextElementSibling.textContent;
+    expect(selectorHelp).toContain('demostrativo');
+    expect(Object.values(expectedHelp).every(text => !selectorHelp.includes(text))).toBe(true);
+
+    for(const area of ['Barra', 'Cocina', 'Salón']){
+      expect(HELP_TEXT['view-departments']).toContain(area);
+      expect(HELP_TEXT['view-assignments']).toContain(area);
+    }
+    for(const cargo of ['Barista', 'Cajero', 'Mesero', 'Cocinero', 'Encargado']){
+      expect(HELP_TEXT['view-entities']).toContain(cargo);
+    }
   });
 });

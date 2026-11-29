@@ -2,8 +2,20 @@ import { renderCustomFields, collectCustomFields, showCustomFieldErrors, clearCu
 import { getConfig, isRRHHMode } from '../module-config.js';
 import { getDocumentPeriod } from '../storage.js';
 import { canPerform, isSupervisorContextComplete, ROLES } from '../roles.js';
+import { isWorkerMeasurable } from '../availability.js';
+
+export const LICENSE_BLOCKED_MESSAGE = 'El trabajador está con licencia médica de reposo total en este período; no se puede registrar una medición nueva.';
 
 function qs(id){ return document.getElementById(id); }
+
+export function updateDocumentLicenseNotice(entity, period, licenses = null){
+  const notice = qs('document-license-notice');
+  if(!notice) return false;
+  const blocked = Boolean(entity && period && !isWorkerMeasurable(entity, period, licenses));
+  notice.hidden = !blocked;
+  notice.textContent = blocked ? LICENSE_BLOCKED_MESSAGE : '';
+  return blocked;
+}
 
 function allowedStatusesFor(currentStatus){
   const lc = getConfig().statusLifecycle;

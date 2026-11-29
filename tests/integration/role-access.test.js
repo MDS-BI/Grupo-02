@@ -12,12 +12,30 @@ const html = fs.readFileSync(fileURLToPath(new URL('../../index.html', import.me
 
 let dom;
 
+const DENIED = 'Tu rol no permite esta acción. Cambia a un rol con permisos o consulta tu desempeño.';
+const CLIENT_DENIED = 'Tu rol solo permite consultar y evaluar la atención por área de trabajo.';
+
 function qs(id){ return document.getElementById(id); }
-function change(id, value){
-  qs(id).value = value;
-  qs(id).dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+function requireEl(id){
+  const el = qs(id);
+  expect(el).not.toBeNull();
+  return el;
 }
-function submit(id){ qs(id).dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true })); }
+function expectHidden(id){
+  expect(requireEl(id).hidden).toBe(true);
+}
+function expectVisible(id){
+  expect(requireEl(id).hidden).toBe(false);
+}
+function change(id, value){
+  const el = requireEl(id);
+  el.value = value;
+  el.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+}
+function click(id){
+  requireEl(id).dispatchEvent(new dom.window.Event('click', { bubbles: true }));
+}
+function submit(id){ requireEl(id).dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true })); }
 function selectRole(role){ change('role-select', role); }
 function storageSnapshot(){
   return {
@@ -108,10 +126,10 @@ afterEach(() => {
 });
 
 describe('T112 - integración del control de acceso por rol', () => {
-  it('muestra el selector con tres roles y usa administrador por defecto', () => {
+  it('muestra el selector con cuatro roles y usa administrador por defecto', () => {
     expect(qs('role-select').hidden).toBe(false);
     expect([...qs('role-select').options].map(option => option.value)).toEqual([
-      'administrador', 'supervisor', 'barista'
+      'administrador', 'supervisor', 'barista', 'cliente'
     ]);
     expect(qs('role-select').value).toBe('administrador');
     expect(qs('nav-entities').hidden).toBe(false);
@@ -172,12 +190,28 @@ describe('T112 - integración del control de acceso por rol', () => {
     const { ana } = seedCafeteria();
     selectRole('barista');
 
-    expect(qs('role-worker').hidden).toBe(false);
-    expect(qs('role-area').hidden).toBe(true);
-    expect(qs('nav-history').hidden).toBe(false);
-    expect(qs('nav-evolution').hidden).toBe(false);
-    expect(qs('nav-documents').hidden).toBe(true);
-    expect(qs('nav-entities').hidden).toBe(true);
+    expectVisible('role-worker');
+    expectHidden('role-area');
+    expectVisible('nav-dashboard');
+    expect(qs('nav-dashboard-label').textContent).toBe('Panel');
+    expectVisible('nav-history');
+    expect(qs('nav-history-label').textContent).toBe('Mi desempeño');
+    expectVisible('nav-evolution');
+    expect(qs('nav-evolution-label').textContent).toBe('Mi evolución');
+    expectVisible('action-open-history');
+    expect(qs('action-open-history-title').textContent).toBe('Mi desempeño');
+    expectHidden('nav-documents');
+    expectHidden('nav-entities');
+    expectHidden('nav-departments');
+    expectHidden('nav-assignments');
+    expectHidden('nav-search');
+    expectHidden('nav-client');
+    expectHidden('action-new-entity');
+    expectHidden('action-open-entities');
+    expectHidden('action-load-demo');
+    expectHidden('action-new-document');
+    expectHidden('action-find');
+    expectHidden('action-open-client');
     expect(qs('document-form').closest('section').hidden).toBe(true);
     expect(qs('global-goal-card').hidden).toBe(true);
 
@@ -185,13 +219,62 @@ describe('T112 - integración del control de acceso por rol', () => {
     expect(ownOption).toBe(true);
 
     change('role-worker', ana.entity_id);
-    qs('nav-history').click();
+    click('nav-history');
     expect(qs('history-body').textContent).toContain('Calidad de café');
 
     const before = loadDocuments().length;
     submit('document-form');
     expect(loadDocuments()).toHaveLength(before);
-    expect(qs('storage-error').textContent).toContain('Barista / Trabajador (Solo lectura)');
+    expect(qs('storage-error').textContent).toContain(DENIED);
+  });
+
+  it('niega al Barista cualquier invocación directa de gestión', () => {
+    seedCafeteria();
+    const before = storageSnapshot();
+    selectRole('barista');
+
+    submit('entity-form');
+    submit('department-form');
+    submit('assignment-form');
+    submit('license-form');
+    click('nav-client');
+    click('action-open-client');
+
+    expect(storageSnapshot()).toEqual(before);
+    expectVisible('view-dashboard');
+    expectHidden('view-client');
+    expect(qs('storage-error').textContent).toContain(DENIED);
+  });
+
+  it('limita al Cliente a la evaluación de atención y bloquea módulos internos', () => {
+    seedCafeteria();
+    const before = storageSnapshot();
+    selectRole('cliente');
+
+    expectVisible('view-client');
+    expectVisible('nav-client');
+    expectVisible('action-open-client');
+    expectHidden('view-documents');
+    expectHidden('view-entities');
+    expectHidden('view-assignments');
+    expectHidden('view-departments');
+    expectHidden('view-evolution');
+    expectHidden('view-history');
+
+    click('nav-documents');
+    click('nav-entities');
+    click('nav-assignments');
+    click('nav-evolution');
+    click('action-open-history');
+    submit('document-form');
+    submit('entity-form');
+    submit('license-form');
+
+    expect(storageSnapshot()).toEqual(before);
+    expectVisible('view-client');
+    expect(qs('storage-error').textContent).toContain(CLIENT_DENIED);
+    expect(qs('view-client').textContent).not.toContain('Ana Torres');
+    expect(qs('view-client').textContent).not.toContain('Bruno Ruiz');
   });
 
   it('persiste el rol activo y no modifica datos de negocio al cambiarlo', () => {
