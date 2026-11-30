@@ -137,6 +137,22 @@ describe('T112 - integración del control de acceso por rol', () => {
     expect(qs('global-goal-card').hidden).toBe(false);
   });
 
+  it('deja las tarjetas del panel como no clicables para el barista', () => {
+    const workers = qs('stat-entities').closest('.stat-card');
+    const documents = qs('stat-documents').closest('.stat-card');
+
+    selectRole('barista');
+    expect(workers.classList.contains('stat-card-link')).toBe(false);
+    expect(workers.getAttribute('role')).toBeNull();
+    expect(workers.getAttribute('tabindex')).toBeNull();
+    expect(documents.classList.contains('stat-card-link')).toBe(false);
+    expect(documents.getAttribute('role')).toBeNull();
+
+    selectRole('administrador');
+    expect(workers.classList.contains('stat-card-link')).toBe(true);
+    expect(workers.getAttribute('role')).toBe('button');
+  });
+
   it('limita navegación y formularios del supervisor y exige área y turno', () => {
     selectRole('supervisor');
 

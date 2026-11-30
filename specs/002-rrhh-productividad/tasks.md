@@ -4,7 +4,7 @@
 **Entrada:** `spec.md`, `plan.md` y `data-model.md` de `specs/002-rrhh-productividad/`  
 **Prerrequisitos:** Documentación de 002 y recuperación/verificación del módulo base (E0)  
 **Rama de trabajo:** `correccion-specs-002` integrada con `003-roles-acceso-cafeteria`  
-**Estado:** Las seis historias en alcance (HU1–HU6) y los roles activos están implementados; HU7 permanece fuera de alcance con tareas diferidas T113–T119. Suite automatizada aprobada (32 archivos, 283 pruebas; 14 archivos y 165 pruebas en la corrección previa); T076 verificado en Edge aislado; T072, T083 y T084 completadas; T075 y T106–T112 cerrados; revisión final aprobada el 25-11-2026 (la rama de roles la registraba pendiente antes del merge).
+**Estado:** Las seis historias en alcance (HU1–HU6) y los roles activos están implementados; HU7 permanece fuera de alcance con tareas diferidas T113–T119. Suite automatizada aprobada (32 archivos, 284 pruebas; 14 archivos y 165 pruebas en la corrección previa); T076 verificado en Edge aislado; T072, T083 y T084 completadas; T075 y T106–T112 cerrados; revisión final aprobada el 25-11-2026 (la rama de roles la registraba pendiente antes del merge).
 
 **Separación de trabajo:** T001–T009 (E0) recuperan y verifican el módulo base del incremento 001; no son funcionalidades nuevas de 002. T010–T070 cubren infraestructura y HU1–HU4. HU5 y HU6 se relacionan con tareas y pruebas ya existentes en las fases 2, 4, 7 y 8. T071–T086 registran las verificaciones, documentación y cierre. T087–T095 cubren la adaptación a cafetería y T096–T100 las metas consolidadas. T106–T112 cubren los roles activos y FR-052 a FR-065. T113–T119 son tareas diferidas de HU7, fuera del alcance de 002.
 
@@ -326,7 +326,7 @@ Las tareas T113–T119 de HU7 están diferidas y no se incluyen en este total.
 
 - [x] T080 [P] Verificar que el MER original de nueve entidades permanezca sin modificaciones, no se agreguen entidades y exista `specs/001-erp-base-module/mer.png` con PK, FK y cardinalidades. También se generó `specs/002-rrhh-productividad/mer.png` como copia de referencia del incremento, con las mismas 9 entidades y relaciones.
 
-- [x] T081 Ejecutar la suite completa de pruebas unitarias y de integración. Resultado automatizado: 32 archivos y 283 pruebas aprobadas (14 archivos y 165 pruebas en la corrección previa; se añaden las pruebas de roles). Además, ejecutar las comprobaciones de linting, formato y análisis estático exigidas por la constitución del proyecto, utilizando las herramientas configuradas o documentando las que falten. Registrar fallos y correcciones.
+- [x] T081 Ejecutar la suite completa de pruebas unitarias y de integración. Resultado automatizado: 32 archivos y 284 pruebas aprobadas (14 archivos y 165 pruebas en la corrección previa; se añaden las pruebas de roles). Además, ejecutar las comprobaciones de linting, formato y análisis estático exigidas por la constitución del proyecto, utilizando las herramientas configuradas o documentando las que falten. Registrar fallos y correcciones.
 
 - [x] T082 Ejecutar la compilación de producción y comprobar que se completa sin errores. Registrar el resultado junto con el estado de las comprobaciones de calidad de código.
 
@@ -563,5 +563,5 @@ El incremento 002 se considera finalizado cuando:
 
 ---
 
-**Nota final:** La implementación técnica, los roles activos FR-052 a FR-065, la suite automatizada (32 archivos, 283 pruebas; 14 archivos y 165 pruebas en la revisión previa), T072, T076 (500 registros en Edge aislado), T083, T084, T075 y T106–T112 y la compilación están completadas. HU5 y HU6 corresponden a funcionalidades vinculadas con tareas y pruebas existentes. T085, T086, T087–T095, T096–T100 y T106–T112 están completadas; T113–T119 permanecen diferidas y fuera del alcance de 002. La revisión final del grupo fue aprobada el 25-11-2026. No se realizaron commits ni push automáticos.
+**Nota final:** La implementación técnica, los roles activos FR-052 a FR-065, la suite automatizada (32 archivos, 284 pruebas; 14 archivos y 165 pruebas en la revisión previa), T072, T076 (500 registros en Edge aislado), T083, T084, T075 y T106–T112 y la compilación están completadas. HU5 y HU6 corresponden a funcionalidades vinculadas con tareas y pruebas existentes. T085, T086, T087–T095, T096–T100 y T106–T112 están completadas; T113–T119 permanecen diferidas y fuera del alcance de 002. La revisión final del grupo fue aprobada el 25-11-2026. No se realizaron commits ni push automáticos.
 

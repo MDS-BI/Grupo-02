@@ -7,8 +7,7 @@ import {
   loadDepartmentHistory,
   getDocumentPeriod,
   currentPeriod,
-  calcularMetasConsolidadas,
-  loadMetasConsolidadas
+  calcularMetasConsolidadas
 } from '../storage.js';
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -584,7 +583,6 @@ export function renderDashboard(options = {}){
   calcularMetasConsolidadas();
 
   const months = monthKeys(selectedPeriodCount);
-  const consolidations = loadMetasConsolidadas();
   const docs = documents.filter(d => isRRHHMode() ? d && (d.indicador || d.resultado !== undefined) : true);
   const monthMap = new Map(months.map(m => [m, { resultSum:0, resultCount:0, metaSum:0, metaCount:0 }]));
   docs.forEach(doc => {
@@ -600,15 +598,6 @@ export function renderDashboard(options = {}){
     if(Number.isFinite(r)) { bucket.resultSum += r; bucket.resultCount += 1; }
     if(Number.isFinite(m)) { bucket.metaSum += m; bucket.metaCount += 1; }
   });
-  if(selectedDepartmentId){
-    consolidations.forEach(c => {
-      if(c.departamentoId !== selectedDepartmentId) return;
-      const bucket = monthMap.get(c.periodo);
-      if(!bucket) return;
-      if(bucket.metaCount === 0 && Number.isFinite(Number(c.metaConsolidada))) { bucket.metaSum = Number(c.metaConsolidada); bucket.metaCount = 1; }
-      if(bucket.resultCount === 0 && Number.isFinite(Number(c.resultadoConsolidado))) { bucket.resultSum = Number(c.resultadoConsolidado); bucket.resultCount = 1; }
-    });
-  }
   const resultSeries = months.map(m => { const b = monthMap.get(m); return b.resultCount ? b.resultSum / b.resultCount : null; });
   const metaSeries = months.map(m => { const b = monthMap.get(m); return b.metaCount ? b.metaSum / b.metaCount : null; });
   renderLineChart(months, resultSeries, metaSeries);

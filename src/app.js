@@ -1446,6 +1446,17 @@ function applyRolePermissions(){
   document.querySelectorAll('.side-nav [data-module]').forEach(button => {
     button.hidden = !allowed.includes(button.dataset.module);
   });
+  document.querySelectorAll('.stat-card[data-module-target]').forEach(card => {
+    const clickable = allowed.includes(card.dataset.moduleTarget);
+    card.classList.toggle('stat-card-link', clickable);
+    if(clickable){
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+    } else {
+      card.removeAttribute('role');
+      card.removeAttribute('tabindex');
+    }
+  });
   applyRoleShellPermissions(roleState);
 
   const canManageEntities = canPerform(roleState, 'entity:write');

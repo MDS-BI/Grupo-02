@@ -5,7 +5,7 @@
 **Rama de trabajo de Git**: `correccion-specs-002` integrada con `003-roles-acceso-cafeteria`  
 **Creada**: 2026-10-20  
 **Actualizada**: 2026-11-26  
-**Estado**: Implementación técnica completada; suite automatizada aprobada (32 archivos, 283 pruebas; 14 archivos y 165 pruebas en la corrección previa) y prueba técnica de 500 registros verificada (T076). Texto de advertencia aprobado y presentación verificada (T072 completada). Pruebas manuales SC-001 a SC-004 completadas y aprobadas (T083; 6/6 usuarios, 100 %). Distribución de responsabilidades para HU1–HU6 confirmada (T084 completada). Control de acceso por roles FR-052 a FR-065 verificado (T075, T106–T112). Revisión final aprobada el 25-11-2026.
+**Estado**: Implementación técnica completada; suite automatizada aprobada (32 archivos, 284 pruebas; 14 archivos y 165 pruebas en la corrección previa) y prueba técnica de 500 registros verificada (T076). Texto de advertencia aprobado y presentación verificada (T072 completada). Pruebas manuales SC-001 a SC-004 completadas y aprobadas (T083; 6/6 usuarios, 100 %). Distribución de responsabilidades para HU1–HU6 confirmada (T084 completada). Control de acceso por roles FR-052 a FR-065 verificado (T075, T106–T112). Revisión final aprobada el 25-11-2026.
 **Entrada**: Incremento 002 sobre el módulo base ERP (001). Decisiones de alcance aprobadas para esta especificación.
 
 ---
