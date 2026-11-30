@@ -121,7 +121,14 @@ describe('User Story 3 - home dashboard with quick actions and record stats', ()
   });
 });
 
-describe('Metas globales en el panel', () => {
+describe('Configuración de metas globales', () => {
+  it('ubica la tarjeta de metas globales en Áreas de trabajo y no en el panel', async () => {
+    saveRoleState({ rolActivo: ROLES.ADMINISTRADOR });
+    await bootWith(RRHH_CONFIG);
+    expect(qs('view-departments').contains(qs('global-goal-card'))).toBe(true);
+    expect(qs('view-dashboard').contains(qs('global-goal-card'))).toBe(false);
+  });
+
   it('muestra la tarjeta de metas globales solo al administrador', async () => {
     saveRoleState({ rolActivo: ROLES.SUPERVISOR });
     await bootWith(RRHH_CONFIG);

@@ -849,7 +849,11 @@ function onEditDepartmentChange(){
   const id = qs('edit-department').value;
   if(!id){ clearDepartmentForm(); return; }
   const department = loadDepartments().find(d => d.id_departamento === id);
-  if(department) startDepartmentEdit(department);
+  if(department){
+    startDepartmentEdit(department);
+    const area = qs('gg-area');
+    if(area && AREAS.includes(department.nombre)) area.value = department.nombre;
+  }
 }
 
 function handleDeleteSelectedDepartment(){

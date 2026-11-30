@@ -110,6 +110,20 @@ describe('Incremento 002 - RR. HH. y productividad', () => {
     expect(qs('department-list').textContent).toContain('Finanzas');
   });
 
+  it('preselecciona el área oficial al editar un área de trabajo para configurar su meta global', () => {
+    const barra = addDepartment({ nombre: 'Barra' });
+    const finanzas = addDepartment({ nombre: 'Finanzas' });
+    qs('nav-departments').click();
+
+    qs('edit-department').value = barra.id_departamento;
+    fire('edit-department');
+    expect(qs('gg-area').value).toBe('Barra');
+
+    qs('edit-department').value = finanzas.id_departamento;
+    fire('edit-department');
+    expect(qs('gg-area').value).toBe('Barra');
+  });
+
   it('crea un trabajador con los campos de RR. HH.', () => {
     addDepartment({ nombre: 'Operaciones' });
     qs('nav-entities').click();
