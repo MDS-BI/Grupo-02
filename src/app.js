@@ -950,14 +950,16 @@ function handleGlobalGoalSubmit(ev){
   ev.preventDefault();
   if(!canPerform(roleState, 'global-goal:write')){ showRoleDenied('configurar metas globales por área'); return; }
   const error = qs('global-goal-error');
+  const message = qs('global-goal-message');
   if(error){ error.textContent = ''; error.hidden = true; }
+  if(message){ message.textContent = ''; message.hidden = true; }
   try{
     upsertGlobalGoal({
       area: (qs('gg-area') || qs('global-goal-area')).value,
       periodo: (qs('gg-period') || qs('global-goal-period')).value,
       metaGlobal: (qs('gg-meta') || qs('global-goal-value')).value
     });
-    if(error){ error.textContent = 'Meta global guardada correctamente.'; error.hidden = false; }
+    if(message){ message.textContent = 'Meta global guardada correctamente.'; message.hidden = false; }
   }catch(e){
     if(error){ error.textContent = e.message; error.hidden = false; }
     showStorageFailure(e);

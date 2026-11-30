@@ -1,10 +1,10 @@
 # Feature Specification: Datos cafetería, rol Jefe de Turno e interfaz auto-explicativa
 
-**Feature Branch**: `004-cafe-shift-role-ui`
+**Feature Branch**: `003-cafe-shift-role-ui`
 
 **Created**: 2026-11-27
 
-**Status**: Draft
+**Status**: Implementado y verificado
 
 **Input**: User description: "Crea una nueva historia de usuario para: 1. Precargar data simulada realista de trabajadores de la cafetería (con nombres, cargos, áreas de trabajo, turnos mañana/tarde e historial de evaluaciones/productividad) al iniciar la aplicación si no hay datos previos. 2. Corregir completamente el flujo y permisos del rol Jefe de Turno (FR-052 a FR-065) para que todas sus acciones operativas funcionen sin bloqueos ni errores visuales. 3. Hacer toda la interfaz auto-explicativa mediante subtítulos descriptivos y textos de ayuda claros en cada vista y formulario (explicando qué son las Áreas de Trabajo de la cafetería, qué permite cada rol y cómo interpretar cada métrica)."
 
@@ -17,6 +17,8 @@ Una persona abre la aplicación por primera vez y encuentra una cafetería de de
 **Why this priority**: Sin datos iniciales no se puede demostrar ni validar ninguno de los flujos operativos; es la base sobre la que se apoyan las historias siguientes.
 
 **Independent Test**: Se puede validar abriendo la aplicación con datos vacíos y comprobando que aparece el conjunto simulado completo, sin pulsar ninguna acción de carga.
+
+**Responsable:** Daphnne Hidalgo.
 
 **Acceptance Scenarios**:
 
@@ -36,6 +38,8 @@ Una persona con el rol Jefe de Turno selecciona su departamento y su turno, cons
 **Why this priority**: Es el flujo operativo crítico indicado en FR-052 a FR-065 y actualmente presenta bloqueos y textos dañados que impiden trabajar.
 
 **Independent Test**: Se puede validar seleccionando el rol Jefe de Turno en el control demostrativo, eligiendo Barra y Mañana, registrando y corrigiendo una medición, y verificando que no aparecen datos de otros departamentos o turnos.
+
+**Responsable:** Daphnne Hidalgo.
 
 **Acceptance Scenarios**:
 
@@ -58,6 +62,8 @@ Una persona con rol Administrador/Gerente puede gestionar toda la cafetería y c
 
 **Independent Test**: Se puede validar recorriendo la matriz de los tres roles y comprobando, para cada uno, qué vistas y acciones aparecen y qué datos se muestran.
 
+**Responsable:** Lucas Omar Soarzo Mancilla.
+
 **Acceptance Scenarios**:
 
 1. **Given** el rol Administrador/Gerente activo, **When** se abre la aplicación, **Then** todas las vistas y acciones están disponibles, incluidas la creación y edición de trabajadores, departamentos, asignaciones, turnos, la marca de inactivos, el registro y corrección de mediciones, la consulta de cualquier trabajador y la configuración de metas globales de ventas (FR-014).
@@ -75,6 +81,8 @@ Una persona que entra por primera vez entiende qué hace cada pantalla, qué sig
 **Why this priority**: Las ayudas claras reducen errores de interpretación y hacen que los permisos y el alcance de datos sean evidentes para todos los roles.
 
 **Independent Test**: Se puede validar recorriendo cada vista y formulario y comprobando que existe un subtítulo y una ayuda contextual visible que explica su propósito y los términos que aparecen en ella.
+
+**Responsable:** Emilio Vejar.
 
 **Acceptance Scenarios**:
 

@@ -174,6 +174,9 @@ describe('T028/T029 - metas globales por rol', () => {
     submit('global-goal-form');
     expect(storage.loadGlobalGoals()).toHaveLength(1);
     expect(storage.loadGlobalGoals()[0]).toMatchObject({ area: 'Barra', periodo: '2026-06', metaGlobal: 90 });
+    expect(qs('global-goal-message').hidden).toBe(false);
+    expect(qs('global-goal-message').textContent).toContain('guardada correctamente');
+    expect(qs('global-goal-error').hidden).toBe(true);
   });
 });
 

@@ -45,3 +45,8 @@ Presentaicon de MVP final en 2 semanas.
 - Registro incremental de modificaciones en GitHub.
 
 **Pendientes:** confirmar responsabilidades del grupo (T084), aprobar la advertencia (T072) y completar las pruebas manuales (T083).
+
+## Actualización 29/11/2026
+
+- Suite automatizada vigente: 32 archivos y 283 pruebas aprobadas, con compilación exitosa. Las 165 pruebas registradas arriba corresponden al avance del 21/11.
+- Los pendientes del avance anterior quedaron cerrados según `specs/002-rrhh-productividad/tasks.md`: T072 (texto de advertencia aprobado), T083 (pruebas manuales SC-001 a SC-004 aprobadas) y T084 (responsables de HU1–HU6 confirmados).

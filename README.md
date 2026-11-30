@@ -77,7 +77,7 @@ Para el flujo principal, crea un trabajador, registra su asignación de área, i
 
 La navegación anuncia el cambio de vista a lectores de pantalla, muestra transiciones suaves entre secciones y respeta `prefers-reduced-motion`.
 
-No hay credenciales de acceso: el MVP no implementa inicio de sesión, usuarios, contraseñas ni control de acceso. Basta con abrir la URL local; no hay que buscar ni pedir un login.
+No hay credenciales de acceso: el MVP no implementa inicio de sesión, usuarios ni contraseñas. Sí hay un control de acceso demostrativo por rol (sección 5), que oculta o bloquea acciones sin verificar la identidad. Basta con abrir la URL local; no hay que buscar ni pedir un login.
 
 Compilar para producción:
 
@@ -135,7 +135,7 @@ Si se intenta ejecutar una acción no permitida, la aplicación la bloquea, mues
 El MVP usa `localStorage`: los datos viven en un solo navegador, no hay servidor, autenticación ni sincronización. Esta decisión es deliberada para la demostración académica, pero limita el crecimiento del módulo. Una evolución futura, fuera del alcance de 002, podría realizarse en cuatro etapas:
 
 1. **Base de datos centralizada:** mover las colecciones de `localStorage` a una base de datos relacional administrada por una API. El contrato actual de almacenamiento (`src/storage.js`) serviría como capa de repositorio; se conservarían las claves lógicas (`entity_id`, `asignacionId`, `id_departamento`) y las validaciones de integridad referencial.
-2. **Autenticación y roles:** incorporar inicio de sesión, sesiones y perfiles para encargado de RR. HH., jefatura de área y dirección. Los tipos de usuario ya descritos en la especificación son hoy solo necesidades de diseño, no controles de acceso implementados.
+2. **Autenticación y roles:** incorporar inicio de sesión, sesiones y perfiles para encargado de RR. HH., jefatura de área y dirección. Hoy existe solo un selector demostrativo de roles (sección 5), sin verificación de identidad.
 3. **Trabajo simultáneo:** agregar control de concurrencia (por ejemplo, versión de registro o `updatedAt`), detección de conflictos y transacciones para el recálculo de metas consolidadas, de modo que dos personas puedan registrar mediciones sin sobrescribirse.
 4. **Respaldos históricos:** definir política de retención, copias programadas, procedimientos de restauración y exportación. Actualmente, si se borran los datos del sitio o falla el navegador, la información no se recupera.
 

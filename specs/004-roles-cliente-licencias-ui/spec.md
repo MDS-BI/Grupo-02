@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-29
 
-**Status**: Draft
+**Status**: Implementado y verificado
 
 **Input**: User description: "Actualiza las especificaciones en specs/ para completar los roles y pulir la interfaz de la cafetería sin romper lo existente: (1) preseleccionar automáticamente el primer trabajador disponible al cambiar al rol Barista/Trabajador para que el panel muestre inmediatamente sus indicadores sin quedar en 0, y ocultar/bloquear en el menú lateral y en Acciones rápidas los accesos administrativos (Nuevo personal, Áreas de trabajo, Asignaciones, Cargar datos) cuando el rol sea Barista/Trabajador; (2) incorporar el rol Cliente (consulta y evaluación de atención por departamento: Barra, Cocina, Salón) con datos simulados precargados, textos auto-explicativos y acceso restringido solo a su vista; (3) integrar de forma visible en la gestión de Personal y Asignaciones el registro y estado de Licencias Médicas (US7), mostrando cuándo un trabajador está con licencia médica y cómo afecta su disponibilidad en el panel; y (4) compactar el encabezado superior (barra de rol activo) para que la descripción de ayuda muestre dinámicamente solo la del rol seleccionado sin apretar la barra superior."
 
@@ -17,6 +17,8 @@ Una persona cambia al rol "Barista / Trabajador (Solo lectura)" y, sin tener que
 **Why this priority**: Hoy el panel queda en cero o vacío hasta que se elige manualmente un trabajador, y los accesos administrativos siguen siendo visibles; ambos problemas hacen que el rol parezca roto y expongan acciones fuera de su alcance.
 
 **Independent Test**: Cambiar al rol Barista/Trabajador desde el estado inicial y comprobar que hay un trabajador preseleccionado, que sus indicadores son los suyos y que los cuatro accesos administrativos no aparecen ni se pueden ejecutar.
+
+**Responsable:** Daphnne Hidalgo.
 
 **Acceptance Scenarios**:
 
@@ -36,6 +38,8 @@ Una persona selecciona el rol "Cliente / Evaluación de atención", entra a una 
 
 **Independent Test**: Seleccionar el rol Cliente, ver los tres departamentos con datos precargados, registrar una evaluación de uno de ellos y comprobar que no existe acceso a ninguna otra vista ni dato de trabajadores.
 
+**Responsable:** Daphnne Hidalgo.
+
 **Acceptance Scenarios**:
 
 1. **Given** el selector de rol, **When** se elige "Cliente / Evaluación de atención", **Then** el rol activo se muestra de forma visible y la única vista habilitada es la de atención al cliente; el resto de vistas y acciones están ocultas o bloqueadas (FR-001, FR-007).
@@ -53,6 +57,8 @@ Una persona responsable registra una licencia médica ficticia desde Personal, l
 **Why this priority**: US7 estaba diferida y hoy no hay forma de saber por qué un trabajador falta ni cómo afecta eso a la operación; integrarla de forma visible evita asignar o preseleccionar a alguien que está con licencia.
 
 **Independent Test**: Registrar una licencia médica autorizada de reposo total vigente, revisar Personal, Asignaciones y el panel, y verificar que los tres muestran el mismo estado de no disponibilidad sin borrar el historial ni los datos clínicos.
+
+**Responsable:** Consuelo Estefania Hidalgo Salgado.
 
 **Acceptance Scenarios**:
 
@@ -75,6 +81,8 @@ La barra superior muestra el rol activo y una descripción de ayuda breve corres
 
 **Independent Test**: Recorrer los cuatro roles y comprobar que en cada paso aparece una sola descripción, que pertenece al rol activo y que los controles de la barra conservan su tamaño y legibilidad.
 
+**Responsable:** Daphnne Hidalgo.
+
 **Acceptance Scenarios**:
 
 1. **Given** cualquier rol activo, **When** se mira la barra de rol, **Then** se ve el nombre del rol y exactamente una descripción de ayuda breve correspondiente a ese rol; no aparecen descripciones de los otros roles (FR-017).
@@ -90,6 +98,8 @@ La persona que ya usaba la cafetería conserva sus flujos de Administrador y Jef
 **Why this priority**: Las historias anteriores definen la base operativa; una incorporación de roles o licencias que la altere generaría regresiones difíciles de detectar.
 
 **Independent Test**: Recorrer los flujos ya documentados para Administrador y Jefe de Turno, cambiar de rol varias veces y volver a abrir la aplicación, comprobando que trabajadores, asignaciones, mediciones y metas permanecen iguales.
+
+**Responsable:** Emilio Vejar.
 
 **Acceptance Scenarios**:
 

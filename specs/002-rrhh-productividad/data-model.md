@@ -6,7 +6,7 @@
 **Fecha:** 2026-11-26  
 **Especificación:** `specs/002-rrhh-productividad/spec.md`  
 **MER de referencia:** `specs/001-erp-base-module/data-model.md`  
-**Estado:** Modelo implementado y verificado; suite automatizada aprobada (16 archivos, 180 pruebas; 14 archivos y 165 pruebas en la corrección previa) y prueba técnica con 500 registros aprobada (T076). T083 completada y aprobada (SC-001 a SC-004; 6/6 usuarios, 100 %); T084 confirmada para HU1–HU6; T072 aprobada y presentación verificada; estado de rol activo con sus filtros verificado (FR-052 a FR-065, T106–T112).
+**Estado:** Modelo implementado y verificado; suite automatizada aprobada (32 archivos, 283 pruebas; 14 archivos y 165 pruebas en la corrección previa) y prueba técnica con 500 registros aprobada (T076). T083 completada y aprobada (SC-001 a SC-004; 6/6 usuarios, 100 %); T084 confirmada para HU1–HU6; T072 aprobada y presentación verificada; estado de rol activo con sus filtros verificado (FR-052 a FR-065, T106–T112).
 
 ## 1. Propósito y alcance
 
@@ -755,7 +755,7 @@ La aplicación no debe utilizarse para tomar decisiones laborales automáticas b
 | Datos anteriores en documents | Verificación implementada con bloqueo seguro y cubierta por pruebas automatizadas |
 | Código base en working tree | Restaurado y verificado |
 | Nombres reales de campos | Verificados en implementación |
-| Suite automatizada | Aprobada: 16 archivos y 180 pruebas (14 archivos y 165 pruebas en la corrección previa) |
+| Suite automatizada | Aprobada: 32 archivos y 283 pruebas (14 archivos y 165 pruebas en la corrección previa) |
 | Prueba manual de extremo a extremo y criterios SC-001 a SC-004 | Completada y aprobada (T083); la rama de roles la registró como pendiente antes de la integración |
 | 500 registros: Historial, Evolución y navegación en Edge aislado | Verificado: 500 filas; renderizado 113.7 ms/113.5 ms; cuatro vistas 145.4 ms; sin errores (T076) |
 | Evaluación con usuarios reales para SC-004 | Completada y aprobada: 6/6 integrantes sin ayuda (100 %) (T083) |

@@ -78,10 +78,10 @@ npm run build
 
 ## 5. Auto-explicación y metas globales
 
-1. Recorre Panel, Trabajadores, Departamentos, Asignaciones, Medición, Historial, Evolución y búsqueda.
+1. Recorre Panel, Personal, Evaluaciones, Áreas de trabajo, Asignaciones, Historial, Evolución y búsqueda.
 2. Verifica subtítulos de propósito, campos, acción y estado deshabilitado.
-3. Como Administrador, abre «Metas globales de ventas», elige `Salón` y un período, guarda una meta.
-4. Cambia a Jefe de Turno y busca esa tarjeta.
+3. Como Administrador, abre «Áreas de trabajo» y usa «Meta global por área»: elige `Salón` y un período, guarda una meta.
+4. Cambia a Jefe de Turno y comprueba que esa tarjeta ya no aparece.
 
 **Resultado esperado**: la tarjeta desaparece para supervisor; un guardado directo es rechazado por `upsertGlobalGoal()`. No hay caracteres `?` dañados en ningún texto o ID.
 

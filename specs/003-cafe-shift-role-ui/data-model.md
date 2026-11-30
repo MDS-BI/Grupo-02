@@ -1,9 +1,9 @@
 # Modelo de Datos — Feature `003-cafe-shift-role-ui`
 
 **Funcionalidad**: `specs/003-cafe-shift-role-ui/spec.md`  
-**Rama**: `004-cafe-shift-role-ui`  
+**Rama**: `003-cafe-shift-role-ui`  
 **Fecha**: 2026-11-27  
-**Estado**: Diseño pendiente de implementación; conserva el MER de nueve entidades de `001` y el modelo operativo de `002`.
+**Estado**: Implementado y verificado; conserva el MER de nueve entidades de `001` y el modelo operativo de `002`.
 
 ## 1. Propósito y alcance
 
