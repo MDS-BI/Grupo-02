@@ -153,6 +153,39 @@ describe('T112 - integración del control de acceso por rol', () => {
     expect(workers.getAttribute('role')).toBe('button');
   });
 
+  it('puebla areas y asignaciones al abrir Evaluaciones como administrador', () => {
+    const { barra, cocina, ana, anaBarra } = seedCafeteria();
+
+    click('nav-documents');
+    expect([...qs('cf-areaTrabajo').options].map(option => option.value).filter(Boolean))
+      .toEqual([barra.id_departamento, cocina.id_departamento]);
+
+    change('document-entity', ana.entity_id);
+    change('productivity-period', '2026-03');
+    expect([...qs('cf-asignacionId').options].map(option => option.value)).toContain(anaBarra.id_historial);
+
+    change('cf-areaTrabajo', cocina.id_departamento);
+    expect([...qs('cf-asignacionId').options].map(option => option.value)).not.toContain(anaBarra.id_historial);
+  });
+
+  it('preselecciona el area del Jefe de Turno y lista solo sus asignaciones', () => {
+    const { barra, ana, anaBarra } = seedCafeteria();
+
+    selectRole('supervisor');
+    change('role-area', 'Barra');
+    change('role-turn', 'Mañana');
+    click('nav-documents');
+
+    const areaOptions = [...qs('cf-areaTrabajo').options].filter(option => option.value);
+    expect(areaOptions).toHaveLength(1);
+    expect(areaOptions[0].value).toBe(barra.id_departamento);
+    expect(qs('cf-areaTrabajo').value).toBe(barra.id_departamento);
+
+    change('document-entity', ana.entity_id);
+    change('productivity-period', '2026-03');
+    expect([...qs('cf-asignacionId').options].map(option => option.value)).toContain(anaBarra.id_historial);
+  });
+
   it('limita navegación y formularios del supervisor y exige área y turno', () => {
     selectRole('supervisor');
 

@@ -48,5 +48,5 @@ Presentaicon de MVP final en 2 semanas.
 
 ## Actualización 29/11/2026
 
-- Suite automatizada vigente: 32 archivos y 284 pruebas aprobadas, con compilación exitosa. Las 165 pruebas registradas arriba corresponden al avance del 21/11.
+- Suite automatizada vigente: 32 archivos y 286 pruebas aprobadas, con compilación exitosa. Las 165 pruebas registradas arriba corresponden al avance del 21/11.
 - Los pendientes del avance anterior quedaron cerrados según `specs/002-rrhh-productividad/tasks.md`: T072 (texto de advertencia aprobado), T083 (pruebas manuales SC-001 a SC-004 aprobadas) y T084 (responsables de HU1–HU6 confirmados).

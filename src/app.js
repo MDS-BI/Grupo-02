@@ -314,6 +314,7 @@ function showModule(name, opts = {}){
   if(name === 'documents'){
     populateDocumentEntitySelect();
     populateEditDocumentSelect();
+    if(isRRHHMode()) populateProductivityAreas();
     if(opts.newRecord) clearDocumentForm();
     if(isRRHHMode()) populateProductivityAssignments();
     if(opts.focusForm) { const el = qs('document-entity'); if(el){ el.focus(); setTimeout(() => el.focus(), 0); } }
@@ -743,9 +744,13 @@ function populateProductivityAreas(preferredDepartmentId){
   if(!isRRHHMode()) return;
   const select = qs('cf-areaTrabajo');
   if(!select) return;
-  const prev = preferredDepartmentId || select.value;
-  const departments = loadDepartments().slice().sort((a,b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
+  const departments = visibleDepartments().slice().sort((a,b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
+  const supervisorAreaId = roleState.rolActivo === ROLES.SUPERVISOR && isSupervisorContextComplete(roleState)
+    ? departments.find(d => d.nombre === roleState.supervisorArea)?.id_departamento
+    : undefined;
+  const prev = preferredDepartmentId || supervisorAreaId || select.value;
   setOptions(select, departments.map(d => ({ value: d.id_departamento, label: d.nombre })), prev, '-- Selecciona un área de trabajo --');
+  if(!select.value && departments.length === 1) select.value = departments[0].id_departamento;
 }
 
 function syncProductivityAreaFromAssignment(){
@@ -1851,6 +1856,9 @@ function wireEvents(){
       populateProductivityAssignments();
       updateDocumentLicenseNotice(loadEntities().find(e => e.entity_id === qs('document-entity').value), qs('productivity-period').value, loadLicenses());
     }
+  });
+  qs('cf-areaTrabajo').addEventListener('change', () => {
+    if(isRRHHMode()) populateProductivityAssignments();
   });
 
   qs('history-entity').addEventListener('change', renderHistory);
